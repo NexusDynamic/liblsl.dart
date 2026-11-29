@@ -1,10 +1,11 @@
 name: Pages site
 
 # Builds the landing page and guides (site/ and docs/, rendered with
-# site/build.py) and publishes them at the root of gh-pages. That branch also
-# holds the web apps (lsl_viewer/ and transport_timing_analysis/, from
-# release.yml) and benchmark data (dev/bench), so keep_files leaves them in
-# place.
+# site/build.py) and publishes them at the root of gh-pages, then builds the
+# serverless chat (peer_coordinator's example, serverless mode only) into
+# chat/. That branch also holds the web apps (lsl_viewer/ and
+# transport_timing_analysis/, from release.yml) and benchmark data
+# (dev/bench), so keep_files leaves them in place.
 
 on:
   push:
@@ -14,6 +15,9 @@ on:
       - "docs/**"
       - "packages/lsl_tools/doc/**"
       - "lsl_and_xdf_viewer_screenshot.png"
+      - "packages/peer_coordinator/**"
+      - "packages/webrtc_coordinator/**"
+      - "packages/webrtc_coordinator_flutter/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -47,3 +51,44 @@ jobs:
           publish_dir: _site
           keep_files: true
           commit_message: "Deploy site from ${{ github.sha }}"
+
+  # The example chat, serverless mode only: the host's page runs the hub and
+  # guests reach it over WebRTC, so the page needs no server behind it — GitHub
+  # Pages only serves the app. After `deploy` rather than beside it, so the two
+  # pushes to gh-pages do not race.
+  chat:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          cache-key: "flutter-:os:-:channel:-:version:-:arch:-main"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-main"
+
+      - name: Install melos
+        run: dart pub global activate melos
+
+      - name: Bootstrap packages
+        run: melos bootstrap
+
+      - name: Build
+        working-directory: packages/peer_coordinator/example
+        run: >-
+          flutter build web --release --wasm -O4 --no-source-maps --strip-wasm
+          --base-href "/${{ github.event.repository.name }}/chat/"
+          --dart-define=CHAT_SERVERLESS_ONLY=true
+
+      - name: Deploy
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: packages/peer_coordinator/example/build/web
+          destination_dir: chat
+          keep_files: true
+          commit_message: "Deploy chat from ${{ github.sha }}"

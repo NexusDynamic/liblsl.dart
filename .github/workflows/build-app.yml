@@ -162,7 +162,7 @@ jobs:
         run: |
           case "${{ matrix.target }}" in
             android) flutter build apk --release --split-per-abi ;;
-            web)     flutter build web --release --base-href "${{ inputs.base-href }}" ;;
+            web)     flutter build web --release --wasm -O4 --no-source-maps --strip-wasm --base-href "${{ inputs.base-href }}" ;;
             *)       flutter build "${{ matrix.target }}" --release ;;
           esac
 

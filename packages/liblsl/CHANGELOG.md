@@ -1,3 +1,13 @@
+# 1.2.2
+
+- Linux: Flutter apps no longer crash when a stream's sender goes away.
+  liblsl throws and catches C++ exceptions internally (e.g. when a
+  connection drops), and `libflutter_linux_gtk.so` exports an unwinder of
+  its own that took the place of libgcc's for every library in the
+  process; such an exception then ended in `std::terminate`. `liblsl.so`
+  now links libstdc++ and libgcc statically, with their symbols hidden, so
+  it depends only on glibc and its exceptions never meet another unwinder.
+
 # 1.2.1
 
 - Updated `liblsl` to upstream `dev` (`a497f3c`), `1.18.0.b7`, fixes some

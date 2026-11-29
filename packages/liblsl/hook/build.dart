@@ -105,6 +105,25 @@ void main(List<String> args) async {
         flags.add('-Wl,--allow-shlib-undefined');
       }
 
+      // Linux: the C++ runtime and the unwinder are linked in statically and
+      // hidden. A Flutter Linux app loads libflutter_linux_gtk.so, which
+      // exports unversioned _Unwind_* symbols (its own unwinder), before
+      // libgcc_s.so.1; with the shared libstdc++, __cxa_throw then resolves
+      // to Flutter's unwinder while libstdc++'s personality routine uses
+      // libgcc's, and every C++ exception, including ones caught by liblsl
+      // (e.g. "Input stream error." when a sender goes away), ends in
+      // std::terminate. With private copies, liblsl throws and catches
+      // consistently.
+      String? cppLinkStdLib;
+      if (targetOs == OS.linux) {
+        // CBuilder puts its `-l <cppLinkStdLib>` before the sources, where the
+        // archive is scanned before anything needs it: it is named again in
+        // [libraries], which come after them.
+        cppLinkStdLib = ':libstdc++.a';
+        libraries.addAll([':libstdc++.a', 'm']);
+        flags.addAll(['-static-libgcc', '-Wl,--exclude-libs,ALL']);
+      }
+
       // WIN
       if (targetOs == OS.windows) {
         defines.addAll({
@@ -164,6 +183,7 @@ void main(List<String> args) async {
         std: 'c++17',
         sources: sources,
         language: Language.cpp,
+        cppLinkStdLib: cppLinkStdLib,
         includes: [
           // lsl_version.h, which CMake would generate.
           'src/include',
