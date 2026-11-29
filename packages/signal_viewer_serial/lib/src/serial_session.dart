@@ -12,7 +12,8 @@ import 'line_parser.dart';
 /// The sampling rate is given, or measured over the first
 /// [measureFor]; samples are placed on its grid by when they arrive, and a
 /// gap (samples lost) is filled by interpolation, as for LSL streams.
-class SerialStreamSession extends SourceSession implements LiveData {
+class SerialStreamSession extends SourceSession
+    implements LiveData, LiveColumnsInto {
   final String name;
   final String portName;
   final SerialTransport transport;
@@ -248,6 +249,17 @@ class SerialStreamSession extends SourceSession implements LiveData {
     int from,
     int to,
   ) => _ring == null ? null : ringColumns({0: _ring!}, refs, rate, from, to);
+
+  @override
+  bool columnsInto(
+    List<ChannelRef> refs,
+    double rate,
+    int from,
+    int to,
+    List<Float64List> into,
+  ) =>
+      _ring != null &&
+      ringColumns({0: _ring!}, refs, rate, from, to, into: into) != null;
 
   @override
   (int, int)? tickRange(List<ChannelRef> refs, double rate) =>

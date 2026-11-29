@@ -69,6 +69,25 @@ abstract class StreamSource {
   EventSamples events();
 }
 
+/// A live source's samples by tick: sample numbers on the grid of its
+/// rate, tick `t` at `t / rate` seconds. For views that keep their own
+/// state across updates (e.g. a spectrogram), so they read only what is
+/// new.
+abstract interface class TickSamples {
+  /// Ticks [first, end) with data for [spec], or null if there are none.
+  (int, int)? tickRange(DerivedSpec spec);
+
+  /// Ticks [from, to) of output [channel] for [spec] into
+  /// `dest[0]`..`dest[to - from - 1]`, NaN where there is no data.
+  void readTicks(
+    int channel,
+    int from,
+    int to,
+    DerivedSpec spec,
+    Float64List dest,
+  );
+}
+
 /// The processing a tab asks for, from its settings.
 DerivedSpec derivedSpec(StreamInfo info, ViewSettings s, List<int> lanes) {
   if (info.irregular) return DerivedSpec.none;

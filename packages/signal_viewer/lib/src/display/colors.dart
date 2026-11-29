@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/painting.dart';
 
 /// Evenly spaced hues, like pyqtgraph's `intColor(i, hues=max(n, 8))`.
@@ -37,3 +39,18 @@ Color viridis(double t) {
   final i = pos.floor().clamp(0, _viridis.length - 2);
   return Color.lerp(_viridis[i], _viridis[i + 1], pos - i)!;
 }
+
+/// [viridis] at 256 levels as RGBA pixels: the bytes R, G, B, A of a
+/// `Uint32List` element (little-endian, as on every platform Flutter runs
+/// on), for building `PixelFormat.rgba8888` images without a [Color] per
+/// pixel.
+final Uint32List viridisLut = () {
+  final lut = Uint32List(256);
+  for (var i = 0; i < 256; i++) {
+    final c = viridis(i / 255);
+    final r = (c.r * 255).round(), g = (c.g * 255).round();
+    final b = (c.b * 255).round();
+    lut[i] = 0xFF000000 | (b << 16) | (g << 8) | r;
+  }
+  return lut;
+}();

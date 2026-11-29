@@ -24,7 +24,11 @@ dependencies:
     path: ../../webrtc_coordinator_flutter
   flutter:
     sdk: flutter
-  # Used directly by lib/direct_spike.dart only.
+  # setUrlStrategy(null): this app has no routes, and the URL fragment carries
+  # an invite that Flutter's default hash routing would otherwise eat.
+  flutter_web_plugins:
+    sdk: flutter
+  # Used directly by the serverless rooms (lib/src/p2p/p2p_room.dart).
   flutter_webrtc: ^1.6.0
   logging: ^1.3.0
   cupertino_icons: ^2.0.0

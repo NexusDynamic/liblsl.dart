@@ -14,7 +14,7 @@ import 'stream_source.dart';
 /// Processed data (reference, filters, mean) is kept in an
 /// [LiveProcessor] that takes in each new sample once, so a redraw only
 /// copies the window instead of filtering it again.
-class LiveStreamSource implements StreamSource {
+class LiveStreamSource implements StreamSource, TickSamples {
   final LiveData session;
   @override
   final StreamInfo info;
@@ -49,19 +49,104 @@ class LiveStreamSource implements StreamSource {
   }
 
   /// Columns over [t0, t1) with [derived] applied, and their start time.
+  /// Fresh lists, or with [scratch] this source's reused ones (valid until
+  /// the next call).
   (List<Float64List>, double)? _window(
     double t0,
     double t1,
-    DerivedSpec derived,
-  ) {
+    DerivedSpec derived, {
+    bool scratch = false,
+  }) {
     if (info.irregular) return null;
     final from = (t0 * info.rate).floor();
     final to = (t1 * info.rate).ceil();
+    final n = math.max(0, to - from);
+    final start = from / info.rate;
     if (derived.isIdentity) {
-      final cols = session.columnsAt(info.channels, info.rate, from, to);
-      return cols == null ? null : (cols, from / info.rate);
+      final s = session;
+      if (scratch && s is LiveColumnsInto) {
+        final cols = _scratch(info.channels.length, n);
+        if (!(s as LiveColumnsInto).columnsInto(
+          info.channels,
+          info.rate,
+          from,
+          to,
+          cols,
+        )) {
+          return null;
+        }
+        return (cols, start);
+      }
+      final cols = s.columnsAt(info.channels, info.rate, from, to);
+      return cols == null ? null : (cols, start);
     }
-    return (_processed(derived).read(from, to), from / info.rate);
+    final p = _processed(derived);
+    if (!scratch) return (p.read(from, to), start);
+    final cols = _scratch(p.outputCount, n);
+    for (var c = 0; c < cols.length; c++) {
+      p.readChannel(c, from, to, cols[c]);
+    }
+    return (cols, start);
+  }
+
+  List<Float64List> _buffers = const [];
+
+  /// [count] reused columns of length [n] (views of larger buffers).
+  List<Float64List> _scratch(int count, int n) {
+    if (_buffers.length != count || (count > 0 && _buffers.first.length < n)) {
+      final cap = math.max(n, _buffers.isEmpty ? 0 : _buffers.first.length);
+      _buffers = [for (var c = 0; c < count; c++) Float64List(cap)];
+    }
+    return [for (final b in _buffers) Float64List.sublistView(b, 0, n)];
+  }
+
+  // -- TickSamples ------------------------------------------------------------
+
+  @override
+  (int, int)? tickRange(DerivedSpec spec) {
+    if (info.irregular) return null;
+    if (spec.isIdentity) return session.tickRange(info.channels, info.rate);
+    final p = _processed(spec);
+    return p.started && p.end > p.begin ? (p.begin, p.end) : null;
+  }
+
+  @override
+  void readTicks(
+    int channel,
+    int from,
+    int to,
+    DerivedSpec spec,
+    Float64List dest,
+  ) {
+    final n = math.max(0, to - from);
+    if (spec.isIdentity) {
+      if (channel >= info.channels.length) {
+        dest.fillRange(0, n, double.nan);
+        return;
+      }
+      final refs = [info.channels[channel]];
+      final s = session;
+      final view = Float64List.sublistView(dest, 0, n);
+      if (s is LiveColumnsInto &&
+          (s as LiveColumnsInto).columnsInto(refs, info.rate, from, to, [
+            view,
+          ])) {
+        return;
+      }
+      final cols = s.columnsAt(refs, info.rate, from, to);
+      if (cols == null) {
+        dest.fillRange(0, n, double.nan);
+      } else {
+        dest.setRange(0, n, cols.first);
+      }
+      return;
+    }
+    final p = _processed(spec);
+    if (channel >= p.outputCount) {
+      dest.fillRange(0, n, double.nan);
+      return;
+    }
+    p.readChannel(channel, from, to, dest);
   }
 
   @override
@@ -90,7 +175,8 @@ class LiveStreamSource implements StreamSource {
     DerivedSpec derived, {
     bool binStats = false,
   }) async {
-    final w = _window(t0, t1, derived);
+    // Reused columns: the envelope is made from them before this returns.
+    final w = _window(t0, t1, derived, scratch: true);
     if (w == null) return null;
     final (cols, start) = w;
     return envelopeOf(cols, start, info.rate, t0, t1, bins, binStats: binStats);
@@ -101,9 +187,8 @@ class LiveStreamSource implements StreamSource {
     final w = _window(t0, t1, derived);
     if (w == null) return null;
     final (cols, start) = w;
-    return SignalWindow(start, info.rate, [
-      for (final c in cols) Float64List.fromList(c),
-    ]);
+    // Fresh columns: the caller keeps them.
+    return SignalWindow(start, info.rate, cols);
   }
 
   @override

@@ -1,3 +1,9 @@
+## 0.2.4
+
+- `SerialStreamSession` and `CytonSession` implement `LiveColumnsInto`
+  (live views read without allocating).
+- Requires `signal_viewer` ^0.2.4.
+
 ## 0.2.3
 
 - Requires `signal_viewer` ^0.2.3.

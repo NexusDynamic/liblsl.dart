@@ -4,11 +4,15 @@ A small multi-device chat app built on
 [`peer_coordinator`](../README.md). It exists to show the coordination model at
 work: several nodes join a named room, elect a coordinator between themselves,
 keep a live roster by heartbeat, and exchange messages — all without a server
-that knows anything about the application.
+that knows anything about the application. In serverless mode there is no
+server at all.
 
-Runs on macOS, iOS, Android, Linux, Windows and the web.
+Runs on macOS, iOS, Android, Linux, Windows and the web. A serverless-only
+build is hosted at <https://nexusdynamic.org/liblsl.dart/chat/>.
 
 ## Running it
+
+For a room with no hub, skip to [Serverless rooms](#serverless-rooms).
 
 **1. Start a hub.** The WebSocket transport relays through one hub process,
 which ships with the package:
@@ -50,9 +54,9 @@ the app bar says which role this node holds.
 
 ## Relay or direct
 
-The connect screen offers two transports, and `ChatSession` cannot tell which
-one it got — it takes an `ITransportConfig` and never asks. Switching medium
-changes exactly one expression in the whole app, `_transportConfig` in
+The connect screen offers two hub transports, and `ChatSession` cannot tell
+which one it got — it takes an `ITransportConfig` and never asks. Switching
+medium changes exactly one expression in the whole app, `_transportConfig` in
 [`lib/src/ui/connect_page.dart`](lib/src/ui/connect_page.dart).
 
 | | Relay | Direct |
@@ -83,7 +87,64 @@ through someone else's server, so it is peer-to-peer in name only and the halved
 hop count direct mode exists for does not survive it. If you want a relay, Relay
 mode is the honest way to have one.
 
-## How a message actually travels
+## Serverless rooms
+
+The third mode has no hub process. **The host's page is the hub**: it runs
+`HubCore` (`package:peer_coordinator/hub_core.dart`, the hub's logic with no
+server under it) in the page, and each guest reaches it over a WebRTC data
+channel. Above that link everything is the ordinary WebSocket transport.
+Authentication, discovery, election and the coordinator relay all work as
+they do on a real hub, and `ChatSession` is unchanged. See
+[`lib/src/p2p/p2p_room.dart`](lib/src/p2p/p2p_room.dart).
+
+```sh
+flutter run -d chrome     # then choose Serverless
+```
+
+1. The host leaves the invite field empty and taps **Host a new room**. The
+   host's node joins first, finds nobody, and becomes the coordinator.
+2. The host opens **Invite people** (the person-add button), makes an invite
+   and sends the link to one guest.
+3. The guest opens the link, enters a name and taps **Join room**. The page
+   shows an answer code, which the guest sends back.
+4. The host pastes the answer code, the data channel opens, and the guest
+   joins.
+
+Two peers that have never met need some way to exchange an offer and an
+answer. Here people carry them, so no signalling server is needed. Each code
+is a whole session description with its ICE candidates in it (non-trickle), so
+one round trip is enough. An invite admits one guest, because it holds the
+offer of one peer connection. The invite travels in the link's `#fragment`,
+which browsers never send to the server, so the page that serves the app never
+learns anything about the room.
+
+The topology is a star, the same shape the chat already has: a participant's
+line only ever reaches the coordinator, which relays it. Every byte goes
+guest → host → guests and never through a third party. **What a serverless
+room promises**:
+
+- **No server carries any data.** GitHub Pages serves the app's files. After
+  that, the only outside contact is STUN, which tells each device what its own
+  address looks like from outside and nothing more.
+- **Nothing is stored.** The room lives in the host's page and ends for
+  everyone when the host leaves (`CoordinatorLossPolicy.endSession`, as with a
+  hub).
+- **The invite is the key.** It carries the room's secret. Anyone holding an
+  invite whose answer the host accepts is a full member, which is the same
+  one-trust-domain model as the hub. The host decides who gets in by choosing
+  whose answer to paste.
+
+**STUN only, no TURN.** The defaults are Google's public STUN servers. Without
+TURN, devices behind a symmetric NAT or a strict firewall (common on mobile
+data and corporate networks) cannot connect, and the app says so instead of
+hanging. TURN would fix that only by relaying every byte through someone
+else's server, which this mode exists to avoid. On one network you can clear
+the STUN field, and then no third party is involved at all.
+
+The hosted copy is built with `--dart-define=CHAT_SERVERLESS_ONLY=true`, which
+hides the two hub modes (see `.github/workflows/pages.yml`).
+
+## How a message travels
 
 The user-message channel is shaped by the coordination topology, not by a mesh:
 
@@ -157,6 +218,8 @@ choice for a long-running measurement session; it is a worse fit here, where
 - **Swap the transport.** Run the same room in Relay and then in Direct. Nothing
   about the chat changes, which is the point; what changes is that in Direct the
   hub stops seeing the messages.
+- **Go serverless.** Host a room in one browser and invite a phone on mobile
+  data. STUN gets you across the NATs, and the host's page is the only relay.
 
 ## Platform notes
 

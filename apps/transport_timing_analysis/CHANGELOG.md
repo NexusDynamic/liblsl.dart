@@ -1,3 +1,9 @@
+## 2.0.9
+
+- Faster live views (`signal_viewer`).
+- Web: Cross origin isolation (allows for worker threads).
+- Requires `signal_viewer` ^0.2.4.
+
 ## 2.0.8
 
 - Updated to flutter 3.50.1, web WASM now supports safari, ff, etc.

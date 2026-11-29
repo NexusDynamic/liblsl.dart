@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../chat/chat_message.dart';
 import '../chat/chat_session.dart';
+import '../p2p/p2p_room.dart';
+import 'invite_page.dart';
 import 'widgets/message_bubble.dart';
 
 /// The room. Rebuilds off the [ChatSession]'s notifiers, so nothing here needs
 /// to know about coordination.
 class ChatPage extends StatefulWidget {
-  const ChatPage({required this.session, super.key});
+  const ChatPage({required this.session, this.host, super.key});
 
   final ChatSession session;
+
+  /// Set when this node hosts a serverless room, which is what lets it invite
+  /// people. Null on a hub-backed room and for a serverless guest.
+  final P2pHost? host;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -86,6 +92,14 @@ class _ChatPageState extends State<ChatPage> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  void _openInvites() {
+    final host = widget.host;
+    if (host == null) return;
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => InvitePage(host: host)));
+  }
+
   void _showRoster() {
     showModalBottomSheet<void>(
       context: context,
@@ -150,6 +164,12 @@ class _ChatPageState extends State<ChatPage> {
           ],
         ),
         actions: [
+          if (widget.host != null)
+            IconButton(
+              onPressed: _openInvites,
+              icon: const Icon(Icons.person_add_alt),
+              tooltip: 'Invite people',
+            ),
           IconButton(
             onPressed: _showRoster,
             icon: const Icon(Icons.people_outline),
@@ -171,7 +191,11 @@ class _ChatPageState extends State<ChatPage> {
                 if (messages.isEmpty) {
                   return Center(
                     child: Text(
-                      'Nothing here yet.',
+                      widget.host == null
+                          ? 'Nothing here yet.'
+                          : 'Nothing here yet. Invite someone with the button '
+                                'at the top.',
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

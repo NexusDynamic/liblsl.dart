@@ -1,3 +1,8 @@
+## 2.0.8
+
+- Requires `liblsl` ^1.2.2, `liblsl_coordinator` ^0.6.3.
+- Updated `liblsl` addresses a segfault on linux when a thread throws an exception.
+
 ## 2.0.7
 
 - Updated `flutter_fullscreen` to ^2.0.1.

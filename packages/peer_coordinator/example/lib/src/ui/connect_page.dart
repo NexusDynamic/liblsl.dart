@@ -5,15 +5,24 @@ import 'package:peer_coordinator/websocket.dart';
 import 'package:webrtc_coordinator_flutter/webrtc_coordinator_flutter.dart';
 
 import '../chat/chat_session.dart';
+import '../p2p/invite_codec.dart';
+import '../p2p/p2p_room.dart';
+import 'answer_page.dart';
 import 'chat_page.dart';
+
+/// Offer only [_Transport.serverless]. Set for the copy hosted on GitHub
+/// Pages, which has no hub to point anyone at:
+/// `--dart-define=CHAT_SERVERLESS_ONLY=true`.
+const bool serverlessOnly = bool.fromEnvironment('CHAT_SERVERLESS_ONLY');
 
 /// How messages actually travel between peers.
 ///
-/// Both need the hub — discovery and election run through it either way, and
-/// [_Transport.direct] additionally uses it to carry the WebRTC offers and
-/// answers, because two peers that have never met cannot exchange an offer
-/// over the connection the offer is for. They differ in what happens after
-/// that.
+/// The first two need a hub — discovery and election run through it either
+/// way, and [_Transport.direct] additionally uses it to carry the WebRTC offers
+/// and answers, because two peers that have never met cannot exchange an offer
+/// over the connection the offer is for. [_Transport.serverless] has no hub
+/// process at all: the host's own page is the hub, and people carry the offers
+/// and answers by hand, as invite links and answer codes.
 enum _Transport {
   /// Every message goes to the hub and back out: two hops, always reliable and
   /// ordered.
@@ -25,6 +34,14 @@ enum _Transport {
   direct(
     'Direct',
     'Peer-to-peer data channels — one hop, needs reachable peers',
+  ),
+
+  /// No server at all. The host's page runs the hub; each guest reaches it
+  /// over a data channel set up with an invite link and an answer code.
+  serverless(
+    'Serverless',
+    'No server at all: the host\'s page is the hub, and guests connect to it '
+        'directly with an invite link',
   );
 
   const _Transport(this.label, this.blurb);
@@ -39,7 +56,11 @@ enum _Transport {
 /// node can conclude that nobody else is there and elect itself — so the
 /// button shows progress and failures land inline rather than in a dialog.
 class ConnectPage extends StatefulWidget {
-  const ConnectPage({super.key});
+  const ConnectPage({this.initialInvite, super.key});
+
+  /// An invite code the page was opened with, which selects serverless mode
+  /// and fills in the invite.
+  final String? initialInvite;
 
   @override
   State<ConnectPage> createState() => _ConnectPageState();
@@ -69,7 +90,21 @@ class _ConnectPageState extends State<ConnectPage> {
   /// the data never touches it.
   final _stunController = TextEditingController();
 
-  _Transport _transport = _Transport.relay;
+  /// STUN servers for serverless rooms. Filled in by default, unlike
+  /// [_stunController]: a serverless room is mostly used across the internet,
+  /// where without STUN two peers behind NATs never find each other.
+  final _p2pStunController = TextEditingController(
+    text: defaultStunServers.join(', '),
+  );
+
+  /// A serverless invite, as the link or the bare code. Empty means host.
+  late final _inviteController = TextEditingController(
+    text: widget.initialInvite ?? '',
+  );
+
+  late _Transport _transport = serverlessOnly || widget.initialInvite != null
+      ? _Transport.serverless
+      : _Transport.relay;
   bool _connecting = false;
   String? _error;
 
@@ -81,11 +116,16 @@ class _ConnectPageState extends State<ConnectPage> {
     _sessionController.dispose();
     _secretController.dispose();
     _stunController.dispose();
+    _p2pStunController.dispose();
+    _inviteController.dispose();
     super.dispose();
   }
 
   Future<void> _join() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_transport == _Transport.serverless) {
+      return _inviteController.text.trim().isEmpty ? _host() : _joinInvite();
+    }
     setState(() {
       _connecting = true;
       _error = null;
@@ -118,12 +158,93 @@ class _ConnectPageState extends State<ConnectPage> {
     if (mounted) setState(() => _connecting = false);
   }
 
-  /// The only line in this app that differs between the two transports.
+  /// Opens a serverless room with this node as its host and hub.
+  ///
+  /// Joins before anyone is invited, so this node finds nobody to defer to and
+  /// elects itself coordinator — the host has to be, since the room is its
+  /// page.
+  Future<void> _host() async {
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
+    final host = P2pHost(
+      room: _roomController.text.trim(),
+      stunServers: _splitServers(_p2pStunController.text).toList(),
+    );
+    final session = ChatSession(
+      displayName: _nameController.text.trim(),
+      roomName: host.room,
+      transportConfig: host.transportConfig,
+    );
+    final joined = await session.connect();
+    if (!mounted || !joined) {
+      if (mounted) {
+        setState(() {
+          _connecting = false;
+          _error = session.failureReason ?? 'Could not open the room.';
+        });
+      }
+      session.dispose();
+      await host.close();
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatPage(session: session, host: host),
+      ),
+    );
+    session.dispose();
+    await host.close();
+    if (mounted) setState(() => _connecting = false);
+  }
+
+  /// Joins a serverless room from an invite: makes the answer code, waits for
+  /// the host to accept it, then joins.
+  Future<void> _joinInvite() async {
+    final RoomInvite invite;
+    try {
+      invite = RoomInvite.decode(_inviteController.text);
+    } on FormatException catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
+    final joined = await Navigator.of(context).push<(ChatSession, P2pGuest)>(
+      MaterialPageRoute(
+        builder: (_) => AnswerPage(
+          invite: invite,
+          displayName: _nameController.text.trim(),
+          stunServers: _splitServers(_p2pStunController.text).toList(),
+        ),
+      ),
+    );
+    if (!mounted) {
+      joined?.$1.dispose();
+      await joined?.$2.close();
+      return;
+    }
+    if (joined != null) {
+      final (session, guest) = joined;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ChatPage(session: session)),
+      );
+      session.dispose();
+      await guest.close();
+    }
+    if (mounted) setState(() => _connecting = false);
+  }
+
+  /// The only line in this app that differs between the hub transports.
   ///
   /// `ChatSession` takes an `ITransportConfig` and never asks which one it got
   /// — the whole point of the abstraction — so switching medium changes
   /// nothing else here.
   ITransportConfig _transportConfig(Uri hubUri) => switch (_transport) {
+    _Transport.serverless => throw StateError('Built by P2pHost/P2pGuest'),
     _Transport.relay => WebSocketTransportConfig(
       hubUri: hubUri,
       credentials: _credentials(),
@@ -172,8 +293,9 @@ class _ConnectPageState extends State<ConnectPage> {
 
   /// Rejects what `RtcTransportConfig` would accept but this mode should not.
   ///
-  /// Only reachable while [_Transport.direct] is selected — the field is not in
-  /// the tree otherwise, so the form never runs this for a relay session.
+  /// Only reachable while [_Transport.direct] or [_Transport.serverless] is
+  /// selected — the field is not in the tree otherwise, so the form never runs
+  /// this for a relay session.
   String? _validateIceServers(String? value) {
     final text = value?.trim() ?? '';
     // Empty is the LAN case, and the default: host candidates only.
@@ -185,7 +307,9 @@ class _ConnectPageState extends State<ConnectPage> {
         // bytes through someone else's server, so it is peer-to-peer in name
         // only and the halved hop count this mode exists for does not survive
         // it. Relay mode is the honest way to have a relay.
-        return 'TURN relays the data — use Relay mode instead';
+        return serverlessOnly
+            ? 'TURN relays the data through a third party — STUN only here'
+            : 'TURN relays the data — use Relay mode instead';
       }
       if (scheme != 'stun' && scheme != 'stuns') {
         return 'Must start with stun: — e.g. $_publicStun';
@@ -223,97 +347,52 @@ class _ConnectPageState extends State<ConnectPage> {
                         (value?.trim().isEmpty ?? true) ? 'Pick a name' : null,
                   ),
                   const SizedBox(height: 16),
-                  SegmentedButton<_Transport>(
-                    segments: [
-                      for (final option in _Transport.values)
-                        ButtonSegment(value: option, label: Text(option.label)),
-                    ],
-                    selected: {_transport},
-                    onSelectionChanged: _connecting
-                        ? null
-                        : (selection) =>
-                              setState(() => _transport = selection.first),
-                  ),
-                  const SizedBox(height: 8),
+                  if (!serverlessOnly)
+                    SegmentedButton<_Transport>(
+                      segments: [
+                        for (final option in _Transport.values)
+                          ButtonSegment(
+                            value: option,
+                            label: Text(option.label),
+                          ),
+                      ],
+                      selected: {_transport},
+                      onSelectionChanged: _connecting
+                          ? null
+                          : (selection) => setState(() {
+                              _transport = selection.first;
+                              _error = null;
+                            }),
+                    ),
+                  if (!serverlessOnly) const SizedBox(height: 8),
                   Text(
                     _transport.blurb,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _hubController,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Hub URL',
-                      helperText:
-                          'Discovery and signalling, on both transports',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: _validateHubUri,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _sessionController,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Session',
-                      helperText: 'Must match the hub\'s --session',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (value) =>
-                        (value?.trim().isEmpty ?? true) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _secretController,
-                    textInputAction: TextInputAction.next,
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: const InputDecoration(
-                      labelText: 'Session secret',
-                      helperText: 'Shared with everyone in the session',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (value) =>
-                        (value?.isEmpty ?? true) ? 'Required' : null,
-                  ),
-                  if (_transport == _Transport.direct) ...[
+                  if (_transport == _Transport.serverless)
+                    ..._serverlessFields()
+                  else
+                    ..._hubFields(),
+                  if (!(_transport == _Transport.serverless && _joining)) ...[
                     const SizedBox(height: 16),
                     TextFormField(
-                      controller: _stunController,
-                      textInputAction: TextInputAction.next,
+                      controller: _roomController,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _connecting ? null : _join(),
                       decoration: InputDecoration(
-                        labelText: 'STUN servers (optional)',
-                        helperText: 'Leave empty on a LAN — no third party',
+                        labelText: 'Room',
+                        helperText: _transport == _Transport.serverless
+                            ? 'A name for your room, shown to guests'
+                            : 'Nodes only find each other within a room',
                         border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          tooltip: 'Use a public STUN server',
-                          icon: const Icon(Icons.public),
-                          onPressed: _connecting
-                              ? null
-                              : () => setState(
-                                  () => _stunController.text = _publicStun,
-                                ),
-                        ),
                       ),
-                      validator: _validateIceServers,
+                      validator: (value) => (value?.trim().isEmpty ?? true)
+                          ? 'Pick a room'
+                          : null,
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _roomController,
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) => _connecting ? null : _join(),
-                    decoration: const InputDecoration(
-                      labelText: 'Room',
-                      helperText: 'Nodes only find each other within a room',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (value) =>
-                        (value?.trim().isEmpty ?? true) ? 'Pick a room' : null,
-                  ),
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: _connecting ? null : _join,
@@ -322,7 +401,11 @@ class _ConnectPageState extends State<ConnectPage> {
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Join'),
+                        : Text(switch (_transport) {
+                            _Transport.serverless when _joining => 'Join room',
+                            _Transport.serverless => 'Host a new room',
+                            _ => 'Join',
+                          }),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 16),
@@ -334,26 +417,10 @@ class _ConnectPageState extends State<ConnectPage> {
                     ),
                   ],
                   const SizedBox(height: 32),
-                  Text('Start a hub first:', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    'dart run peer_coordinator:hub \\\n'
-                    '  --session lounge-session --secret-file ./hub.secret',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: 'monospace',
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'The hub binds loopback by default. To reach it from '
-                    'another machine, put it behind the reverse proxy in '
-                    'peer_coordinator/deploy/ and connect to wss:// — do not '
-                    'expose the hub port directly.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  if (_transport == _Transport.serverless)
+                    ..._serverlessNotes(theme)
+                  else
+                    ..._hubNotes(theme),
                 ],
               ),
             ),
@@ -362,6 +429,140 @@ class _ConnectPageState extends State<ConnectPage> {
       ),
     );
   }
+
+  /// Whether serverless mode is joining someone's room rather than hosting.
+  bool get _joining => _inviteController.text.trim().isNotEmpty;
+
+  List<Widget> _serverlessFields() => [
+    const SizedBox(height: 16),
+    TextFormField(
+      controller: _inviteController,
+      textInputAction: TextInputAction.next,
+      onChanged: (_) => setState(() => _error = null),
+      decoration: const InputDecoration(
+        labelText: 'Invite link (to join a room)',
+        helperText: 'Leave empty to host a room of your own',
+        border: OutlineInputBorder(),
+      ),
+    ),
+    const SizedBox(height: 16),
+    TextFormField(
+      controller: _p2pStunController,
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(
+        labelText: 'STUN servers',
+        helperText: 'Needed across the internet; empty works on one network',
+        border: OutlineInputBorder(),
+      ),
+      validator: _validateIceServers,
+    ),
+  ];
+
+  List<Widget> _serverlessNotes(ThemeData theme) {
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return [
+      Text('How this works', style: theme.textTheme.labelLarge),
+      const SizedBox(height: 8),
+      Text(
+        'The host\'s page is the room. Each guest connects straight to it '
+        'over WebRTC: the host sends an invite link, the guest sends back an '
+        'answer code, and that is the whole setup. Messages go guest → host → '
+        'everyone, and never through a server.',
+        style: muted,
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Nothing is stored. The room exists only while the host\'s page is '
+        'open; when the host leaves, it ends for everyone. STUN servers only '
+        'tell each device its own public address. There is no TURN relay, so '
+        'some networks (strict firewalls, some mobile carriers) cannot connect.',
+        style: muted,
+      ),
+    ];
+  }
+
+  List<Widget> _hubFields() => [
+    const SizedBox(height: 16),
+    TextFormField(
+      controller: _hubController,
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(
+        labelText: 'Hub URL',
+        helperText: 'Discovery and signalling, on both transports',
+        border: OutlineInputBorder(),
+      ),
+      validator: _validateHubUri,
+    ),
+    const SizedBox(height: 16),
+    TextFormField(
+      controller: _sessionController,
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(
+        labelText: 'Session',
+        helperText: 'Must match the hub\'s --session',
+        border: OutlineInputBorder(),
+      ),
+      validator: (value) => (value?.trim().isEmpty ?? true) ? 'Required' : null,
+    ),
+    const SizedBox(height: 16),
+    TextFormField(
+      controller: _secretController,
+      textInputAction: TextInputAction.next,
+      obscureText: true,
+      autofillHints: const [AutofillHints.password],
+      decoration: const InputDecoration(
+        labelText: 'Session secret',
+        helperText: 'Shared with everyone in the session',
+        border: OutlineInputBorder(),
+      ),
+      validator: (value) => (value?.isEmpty ?? true) ? 'Required' : null,
+    ),
+    if (_transport == _Transport.direct) ...[
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _stunController,
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(
+          labelText: 'STUN servers (optional)',
+          helperText: 'Leave empty on a LAN — no third party',
+          border: const OutlineInputBorder(),
+          suffixIcon: IconButton(
+            tooltip: 'Use a public STUN server',
+            icon: const Icon(Icons.public),
+            onPressed: _connecting
+                ? null
+                : () => setState(() => _stunController.text = _publicStun),
+          ),
+        ),
+        validator: _validateIceServers,
+      ),
+    ],
+  ];
+
+  List<Widget> _hubNotes(ThemeData theme) => [
+    Text('Start a hub first:', style: theme.textTheme.labelLarge),
+    const SizedBox(height: 8),
+    SelectableText(
+      'dart run peer_coordinator:hub \\\n'
+      '  --session lounge-session --secret-file ./hub.secret',
+      style: theme.textTheme.bodySmall?.copyWith(
+        fontFamily: 'monospace',
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    ),
+    const SizedBox(height: 8),
+    Text(
+      'The hub binds loopback by default. To reach it from '
+      'another machine, put it behind the reverse proxy in '
+      'peer_coordinator/deploy/ and connect to wss:// — do not '
+      'expose the hub port directly.',
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    ),
+  ];
 
   /// Mirrors what both transport configs will reject, so the user finds out
   /// before a join attempt rather than after one. They agree on the hub URI —

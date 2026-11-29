@@ -41,7 +41,8 @@ class SynthOptions {
 /// The signal is stream 0; its markers, if sent, are stream 1 (a tab of
 /// their own). Samples lost in a simulated dropout are filled by
 /// interpolation, as for LSL and serial streams.
-class SyntheticSession extends SourceSession implements LiveData {
+class SyntheticSession extends SourceSession
+    implements LiveData, LiveColumnsInto {
   final String name;
   final SynthOptions options;
   late final SynthRun _run;
@@ -187,6 +188,15 @@ class SyntheticSession extends SourceSession implements LiveData {
     int from,
     int to,
   ) => ringColumns({0: _ring}, refs, rate, from, to);
+
+  @override
+  bool columnsInto(
+    List<ChannelRef> refs,
+    double rate,
+    int from,
+    int to,
+    List<Float64List> into,
+  ) => ringColumns({0: _ring}, refs, rate, from, to, into: into) != null;
 
   @override
   (int, int)? tickRange(List<ChannelRef> refs, double rate) =>

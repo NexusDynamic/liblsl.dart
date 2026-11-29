@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:fftea/fftea.dart';
+import 'package:signal_core/signal_core.dart'
+    show RealDft, dftFlops, goertzelFlops, goertzelPower;
 
 /// Signal power for colouring traces. Every metric is an amplitude in the
 /// signal's own unit: RMS after removing the mean, or for a band the square
@@ -79,19 +80,17 @@ double bandPower(List<double> x, double rate, String metric) {
   if (n < 4 || rate <= 0 || hi >= rate / 2) return double.nan;
   final seg = math.min(n, (rate * 2).floor());
   final step = seg ~/ 2;
-  final window = Float64List(seg);
-  var windowSq = 0.0;
-  for (var i = 0; i < seg; i++) {
-    window[i] = 0.5 - 0.5 * math.cos(2 * math.pi * i / seg);
-    windowSq += window[i] * window[i];
-  }
-  final dft = _RealDft(seg);
+  final w = _Segment.of(seg);
+  final window = w.window, windowSq = w.windowSq;
   final df = rate / seg;
   final kLo = (lo / df).ceil();
   final kHi = math.min((hi / df).ceil() - 1, seg ~/ 2);
   if (kHi < kLo) return double.nan;
+  // Only the band's bins are needed: Goertzel for those when that is
+  // cheaper than the whole spectrum.
+  final direct = goertzelFlops(seg, kHi - kLo + 1) < dftFlops(seg);
   final psd = Float64List(kHi - kLo + 1);
-  final buf = Float64List(seg);
+  final buf = w.buf, spectrum = w.spectrum;
   var count = 0;
   for (var start = 0; start + seg <= n; start += step == 0 ? seg : step) {
     var mean = 0.0;
@@ -102,10 +101,10 @@ double bandPower(List<double> x, double rate, String metric) {
     for (var i = 0; i < seg; i++) {
       buf[i] = (x[start + i] - mean) * window[i];
     }
-    final spectrum = dft(buf);
+    if (!direct) w.dft.power(buf, spectrum);
     for (var k = kLo; k <= kHi; k++) {
-      final c = spectrum[k];
-      var p = (c.x * c.x + c.y * c.y) / (rate * windowSq);
+      final power = direct ? goertzelPower(buf, 0, seg, k) : spectrum[k];
+      var p = power / (rate * windowSq);
       if (k != 0 && !(seg.isEven && k == seg ~/ 2)) p *= 2;
       psd[k - kLo] += p;
     }
@@ -162,8 +161,11 @@ double _std(List<double> x) {
     final i1 = math.min(n, ((first + (b + 1) * binS - start) * rate).ceil());
     if (i1 - i0 < needed) continue;
     for (var c = 0; c < channels.length; c++) {
+      final x = channels[c];
       out[c][b] = bandPower(
-        Float64List.fromList(channels[c].sublist(i0, i1)),
+        x is Float64List
+            ? Float64List.sublistView(x, i0, i1)
+            : x.sublist(i0, i1),
         rate,
         metric,
       );
@@ -190,64 +192,34 @@ double _std(List<double> x) {
   return (lo, hi > lo ? hi : lo + math.max(lo.abs(), 1e-12));
 }
 
-/// The DFT of real signals of one length. fftea handles lengths that are not
-/// a power of two (two seconds at 500 Hz is 1000 samples) with CompositeFFT,
-/// which allocates a Uint64List and so throws on the web; those lengths go
-/// through Bluestein's algorithm on a power-of-two FFT instead.
-class _RealDft {
-  final FFT _fft;
+/// The Hann window, DFT and buffers of one Welch segment length, kept for
+/// the next call: band power is computed for every channel, with the same
+/// length each time. (Not shared between isolates; each keeps its own.)
+class _Segment {
+  final Float64List window;
+  final double windowSq;
+  final Float64List buf, spectrum;
+  final RealDft dft;
 
-  /// exp(-iπk²/n), or null for a power-of-two length.
-  final Float64x2List? _chirp;
+  _Segment._(this.window, this.windowSq, this.buf, this.spectrum, this.dft);
 
-  /// The FFT of the conjugate chirp, wrapped around to the padded length.
-  final Float64x2List? _kernel;
-  final Float64x2List? _buf;
+  static _Segment? _last;
 
-  _RealDft._(this._fft, this._chirp, this._kernel, this._buf);
-
-  factory _RealDft(int n) {
-    if (n & (n - 1) == 0) return _RealDft._(FFT(n), null, null, null);
-    var m = 1;
-    while (m < 2 * n - 1) {
-      m <<= 1;
+  static _Segment of(int seg) {
+    final last = _last;
+    if (last != null && last.window.length == seg) return last;
+    final window = Float64List(seg);
+    var windowSq = 0.0;
+    for (var i = 0; i < seg; i++) {
+      window[i] = 0.5 - 0.5 * math.cos(2 * math.pi * i / seg);
+      windowSq += window[i] * window[i];
     }
-    final chirp = Float64x2List(n);
-    for (var k = 0; k < n; k++) {
-      // k² mod 2n keeps the angle small, so it stays exact for long segments.
-      final a = math.pi * ((k * k) % (2 * n)) / n;
-      chirp[k] = Float64x2(math.cos(a), -math.sin(a));
-    }
-    final kernel = Float64x2List(m);
-    kernel[0] = Float64x2(1, 0);
-    for (var k = 1; k < n; k++) {
-      kernel[k] = kernel[m - k] = Float64x2(chirp[k].x, -chirp[k].y);
-    }
-    final fft = FFT(m)..inPlaceFft(kernel);
-    return _RealDft._(fft, chirp, kernel, Float64x2List(m));
+    return _last = _Segment._(
+      window,
+      windowSq,
+      Float64List(seg),
+      Float64List(seg ~/ 2 + 1),
+      RealDft(seg),
+    );
   }
-
-  /// The spectrum of [x]; bins up to half the length are meaningful.
-  Float64x2List call(Float64List x) {
-    final chirp = _chirp;
-    if (chirp == null) return _fft.realFft(x);
-    final kernel = _kernel!, a = _buf!;
-    final n = chirp.length;
-    for (var k = 0; k < n; k++) {
-      a[k] = chirp[k] * Float64x2.splat(x[k]);
-    }
-    a.fillRange(n, a.length, Float64x2.zero());
-    _fft.inPlaceFft(a);
-    for (var k = 0; k < a.length; k++) {
-      a[k] = _mul(a[k], kernel[k]);
-    }
-    _fft.inPlaceInverseFft(a);
-    for (var k = 0; k < n; k++) {
-      a[k] = _mul(a[k], chirp[k]);
-    }
-    return Float64x2List.sublistView(a, 0, n);
-  }
-
-  static Float64x2 _mul(Float64x2 p, Float64x2 q) =>
-      Float64x2(p.x * q.x - p.y * q.y, p.x * q.y + p.y * q.x);
 }

@@ -1,3 +1,9 @@
+## 0.3.7
+
+- `LslSession` implements `LiveColumnsInto` (live views read without
+  allocating).
+- Requires `signal_viewer` ^0.2.4.
+
 ## 0.3.6
 
 - Requires `signal_viewer` ^0.2.3.

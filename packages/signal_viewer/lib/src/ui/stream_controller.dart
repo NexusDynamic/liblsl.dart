@@ -535,6 +535,8 @@ class StreamController extends ChangeNotifier {
   void _onSourceChanged() {
     if (!_active) return;
     if (source.live) {
+      // The other views follow live data themselves.
+      if (!_tracesShown) return;
       // Redraw at most ~30 times a second.
       _liveTimer ??= Timer(const Duration(milliseconds: 33), () {
         _liveTimer = null;
@@ -578,9 +580,11 @@ class StreamController extends ChangeNotifier {
 
   // -- view -------------------------------------------------------------------
 
-  late PlotView _view = info.kind == Kind.audio && !info.irregular
-      ? PlotView.spectrogram
-      : PlotView.traces;
+  late final ValueNotifier<PlotView> _view = ValueNotifier(
+    info.kind == Kind.audio && !info.irregular
+        ? PlotView.spectrogram
+        : PlotView.traces,
+  );
 
   /// Channel of the spectrogram.
   int spectrogramChannel = 0;
@@ -598,7 +602,14 @@ class StreamController extends ChangeNotifier {
   }
 
   /// How the tab shows its data.
-  PlotView get view => _view;
+  PlotView get view => _view.value;
+
+  /// [view], for widgets that are rebuilt only when it changes.
+  ValueListenable<PlotView> get viewListenable => _view;
+
+  /// Whether the trace data (and the power and quality drawn with it) is
+  /// fetched: only in the trace view. The other views read their own.
+  bool get _tracesShown => _view.value == PlotView.traces;
 
   /// The views this stream can be shown in.
   List<PlotView> get views => [
@@ -610,11 +621,17 @@ class StreamController extends ChangeNotifier {
   ];
 
   void setView(PlotView v, {int? channel, int? x, int? y}) {
-    _view = v;
+    final wasTraces = _tracesShown;
+    _view.value = v;
     if (channel != null) spectrogramChannel = channel;
     if (x != null) xChannel = x;
     if (y != null) yChannel = y;
-    notifyListeners();
+    if (_tracesShown && !wasTraces) {
+      // What was not fetched while another view was shown.
+      _refreshAll();
+    } else {
+      notifyListeners();
+    }
   }
 
   /// Show the window [t0], [windowS] of another tab (see [TimeLink]):
@@ -654,8 +671,9 @@ class StreamController extends ChangeNotifier {
     if (_disposed) return;
     if (notify) notifyListeners();
     if (!_active) return;
-    if (data) _dataPipe.run(_fetchData);
     if (overview && !source.live) _overviewPipe.run(_fetchOverview);
+    if (!_tracesShown) return;
+    if (data) _dataPipe.run(_fetchData);
     if (power) _powerPipe.run(_fetchPower);
     if (quality && qualityActive) _qualityPipe.run(_fetchQuality);
   }
@@ -944,6 +962,7 @@ class StreamController extends ChangeNotifier {
     _indexTimer?.cancel();
     _settleTimer?.cancel();
     _frame.dispose();
+    _view.dispose();
     source.changes.removeListener(_onSourceChanged);
     _heatmap?.dispose();
     _activity?.dispose();

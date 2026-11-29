@@ -5,9 +5,11 @@
 /// Pure Dart; everything here works on all platforms, including the web.
 library;
 
+export 'src/dsp/fft.dart';
 export 'src/dsp/live_processor.dart';
 export 'src/dsp/quality.dart';
 export 'src/dsp/sos.dart';
+export 'src/dsp/spectrogram.dart';
 export 'src/engine/chunked_engine.dart';
 export 'src/engine/chunked_index.dart';
 export 'src/io/byte_source.dart';

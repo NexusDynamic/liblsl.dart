@@ -1,3 +1,8 @@
+## 0.6.3
+
+- Requires `liblsl` ^1.2.2 and `peer_coordinator` ^0.4.6.
+- "Linux: Flutter apps no longer crash when a stream's sender goes away (liblsl 1.2.2).
+
 ## 0.6.2
 
 - Requires `peer_coordinator` ^0.4.5.

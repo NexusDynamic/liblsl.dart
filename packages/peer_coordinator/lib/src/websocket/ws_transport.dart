@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:peer_coordinator/config.dart';
 import 'package:peer_coordinator/framework.dart';
+import 'package:peer_coordinator/src/hub/hub_link.dart';
 import 'package:peer_coordinator/src/websocket/ws_auth.dart';
 import 'package:peer_coordinator/src/websocket/ws_connection.dart';
 import 'package:peer_coordinator/src/websocket/ws_limits.dart';
@@ -15,13 +16,25 @@ class WebSocketTransportConfig implements ITransportConfig {
     required this.credentials,
     this.connectTimeout = const Duration(seconds: 10),
     this.maxFrameBytes = WsLimits.defaultMaxFrameBytes,
+    this.connector,
   });
 
   /// Where the relay hub is listening, e.g. `ws://127.0.0.1:8080`.
   ///
   /// Use `wss://` for anything off the local machine. The hub never terminates
   /// TLS itself — see `deploy/` for the reverse-proxy stack that does.
+  ///
+  /// With a [connector] this is only a name for logs, and any scheme will do.
   final Uri hubUri;
+
+  /// Reaches the hub some way other than dialling [hubUri].
+  ///
+  /// For a hub that is not a server: a browser-hosted `HubCore`
+  /// (`package:peer_coordinator/hub_core.dart`), reached over a WebRTC data
+  /// channel by its guests and over [HubLink.pair] by the hosting page itself.
+  /// Everything above the link — authentication, discovery, relaying — is
+  /// unchanged.
+  final HubConnector? connector;
 
   /// The session name and shared secret the hub admits peers with.
   ///
@@ -61,7 +74,7 @@ class WebSocketTransportConfig implements ITransportConfig {
       }
       return false;
     }
-    if (hubUri.scheme != 'ws' && hubUri.scheme != 'wss') {
+    if (connector == null && hubUri.scheme != 'ws' && hubUri.scheme != 'wss') {
       if (throwOnError) {
         throw ArgumentError.value(
           hubUri.toString(),
@@ -80,11 +93,13 @@ class WebSocketTransportConfig implements ITransportConfig {
     HubCredentials? credentials,
     Duration? connectTimeout,
     int? maxFrameBytes,
+    HubConnector? connector,
   }) => WebSocketTransportConfig(
     hubUri: hubUri ?? this.hubUri,
     credentials: credentials ?? this.credentials,
     connectTimeout: connectTimeout ?? this.connectTimeout,
     maxFrameBytes: maxFrameBytes ?? this.maxFrameBytes,
+    connector: connector ?? this.connector,
   );
 
   /// Diagnostics only, and deliberately without the secret.
@@ -108,7 +123,8 @@ class WebSocketTransportConfig implements ITransportConfig {
           other.credentials.session == credentials.session &&
           other.credentials.secret == credentials.secret &&
           other.connectTimeout == connectTimeout &&
-          other.maxFrameBytes == maxFrameBytes;
+          other.maxFrameBytes == maxFrameBytes &&
+          other.connector == connector;
 
   @override
   int get hashCode => Object.hash(
@@ -117,6 +133,7 @@ class WebSocketTransportConfig implements ITransportConfig {
     credentials.secret,
     connectTimeout,
     maxFrameBytes,
+    connector,
   );
 }
 
@@ -139,6 +156,7 @@ class WebSocketTransport extends ManagedResource
         config.hubUri,
         credentials: config.credentials,
         maxFrameBytes: config.maxFrameBytes,
+        connector: config.connector,
       ),
       super(id: 'websocket_transport');
 

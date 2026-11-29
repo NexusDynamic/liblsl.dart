@@ -6,7 +6,7 @@ import 'package:peer_coordinator/framework.dart';
 import 'package:peer_coordinator/src/websocket/ws_auth.dart';
 import 'package:peer_coordinator/src/websocket/ws_limits.dart';
 import 'package:peer_coordinator/src/websocket/ws_protocol.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
+import 'package:peer_coordinator/src/hub/hub_link.dart';
 
 /// A relayed message addressed to one of this node's endpoints.
 class WsInbound {
@@ -54,17 +54,25 @@ class WsSignal {
 /// — share one connection, so this owns the socket and demultiplexes on the
 /// way in.
 ///
-/// Uses `package:web_socket_channel`, which presents one API over `dart:io`
-/// sockets on the VM and the browser's `WebSocket` on the web. That is what
-/// lets this file stay in the web-safe part of the package.
+/// Talks through a [HubLink]. By default that is a WebSocket to [hubUri]
+/// (`package:web_socket_channel`, one API over `dart:io` sockets on the VM and
+/// the browser's `WebSocket` on the web), which is what lets this file stay in
+/// the web-safe part of the package. Pass [connector] to reach a hub some
+/// other way — a WebRTC data channel to a browser-hosted [HubCore], say.
 class WsConnection {
   WsConnection(
     this.hubUri, {
     required this.credentials,
     this.maxFrameBytes = WsLimits.defaultMaxFrameBytes,
+    this.connector,
   });
 
+  /// The hub's address. Dialled unless [connector] is given, in which case it
+  /// only names the hub in logs.
   final Uri hubUri;
+
+  /// Opens the link to the hub instead of dialling [hubUri].
+  final HubConnector? connector;
 
   /// The session name and shared secret this connection authenticates with.
   ///
@@ -80,7 +88,7 @@ class WsConnection {
   /// error several layers away from the cause.
   final int maxFrameBytes;
 
-  WebSocketChannel? _channel;
+  HubLink? _channel;
   StreamSubscription<dynamic>? _subscription;
 
   /// Completes when the hub answers the challenge, or completes with error.
@@ -147,8 +155,10 @@ class WsConnection {
     required String nodeUId,
   }) async {
     if (_channel != null) return;
-    final channel = WebSocketChannel.connect(hubUri);
-    await channel.ready.timeout(timeout);
+    final connect = connector;
+    final channel = connect != null
+        ? await connect().timeout(timeout)
+        : await WebSocketHubLink.connect(hubUri, timeout: timeout);
     _channel = channel;
     _nodeUId = nodeUId;
     final authenticated = _authenticated = Completer<void>();
@@ -415,7 +425,7 @@ class WsConnection {
     if (channel == null || _closed) return;
     _checkFrameSize(data);
     try {
-      channel.sink.add(data);
+      channel.add(data);
     } catch (e) {
       logger.warning('Failed to send on $hubUri: $e');
     }
@@ -452,7 +462,7 @@ class WsConnection {
     if (_channel == null) return;
     _closed = true;
     await _subscription?.cancel();
-    await _channel?.sink.close();
+    await _channel?.close();
     _channel = null;
     unawaited(_inbound.close());
     unawaited(_control.close());

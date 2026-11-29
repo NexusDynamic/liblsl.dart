@@ -15,7 +15,7 @@ import 'package:lsl_tools/lsl_tools.dart';
 /// other, and a gap in the time stamps (e.g. samples lost on the network)
 /// is filled by interpolation. String streams are markers: a tick with the
 /// text at each sample.
-class LslSession extends SourceSession implements LiveData {
+class LslSession extends SourceSession implements LiveData, LiveColumnsInto {
   final LslInlet inlet;
   final LslInletOptions options;
   late final StreamInfo info = _info(inlet);
@@ -336,6 +336,17 @@ class LslSession extends SourceSession implements LiveData {
     int from,
     int to,
   ) => _ring == null ? null : ringColumns({0: _ring!}, refs, rate, from, to);
+
+  @override
+  bool columnsInto(
+    List<ChannelRef> refs,
+    double rate,
+    int from,
+    int to,
+    List<Float64List> into,
+  ) =>
+      _ring != null &&
+      ringColumns({0: _ring!}, refs, rate, from, to, into: into) != null;
 
   @override
   (int, int)? tickRange(List<ChannelRef> refs, double rate) =>

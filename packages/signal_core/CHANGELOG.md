@@ -1,3 +1,19 @@
+## 0.3.1
+
+- FFTs on plain `Float64List`s that do not allocate per call: `ComplexFft`
+  (power-of-two lengths, in place), `RealFft` (real signals, power-of-two
+  lengths) and `RealDft` (real signals of any length; Bluestein's algorithm
+  for lengths that are not a power of two). Also faster on the web, 
+  dart2wasm and dart2js emulate `Float64x2` with objects, about 15× slower
+  than scalar code.
+- `goertzelPower` computes a DFT bin in about 3n flops, when only a few
+  bins are needed (`dftFlops` and `goertzelFlops` to choose).
+- `SpectrogramEngine` creates an incremental spectrogram. Frames lie on a
+  fixed grid of ticks, so each is computed once and stays put while the 
+  data arrives.
+- `LiveProcessor.readChannel` reads one output channel into a list kept
+  by the caller.
+
 ## 0.3.0
 
 - Synthetic test signals. `SignalGenerator` sums `SynthComponent`s per

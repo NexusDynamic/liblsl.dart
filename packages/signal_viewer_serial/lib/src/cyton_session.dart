@@ -22,7 +22,7 @@ const cytonRoles = [Kind.eeg, Kind.emg, Kind.other];
 ///
 /// Its methods change the board's settings; they throw what the board
 /// reports.
-class CytonSession extends SourceSession implements LiveData {
+class CytonSession extends SourceSession implements LiveData, LiveColumnsInto {
   final CytonBoard board;
   final String portName;
   final List<String> labels;
@@ -344,6 +344,15 @@ class CytonSession extends SourceSession implements LiveData {
     int from,
     int to,
   ) => ringColumns(_rings, refs, rate, from, to);
+
+  @override
+  bool columnsInto(
+    List<ChannelRef> refs,
+    double rate,
+    int from,
+    int to,
+    List<Float64List> into,
+  ) => ringColumns(_rings, refs, rate, from, to, into: into) != null;
 
   @override
   (int, int)? tickRange(List<ChannelRef> refs, double rate) =>

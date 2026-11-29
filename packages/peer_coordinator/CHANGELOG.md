@@ -1,3 +1,17 @@
+## 0.4.6
+
+- The hub's logic is now `HubCore`, which has no server attached and is
+  web-safe (`package:peer_coordinator/hub_core.dart`). `CoordinationHub`
+  wraps it with the HTTP server and WebSocket upgrades as before, and its
+  API and behaviour have not changed. A browser page can now host a room:
+  give `HubCore.accept` a `HubLink` for each peer, such as a WebRTC data
+  channel, or `HubLink.pair()` for the page's own node.
+- New `WebSocketTransportConfig.connector` (and `WsConnection.connector`):
+  connects to the hub over any `HubLink` instead of dialling `hubUri`.
+  `hubUri` is then used only in logs, and its scheme is not checked.
+- The example chat has a serverless mode with invite links. It is hosted at
+  <https://nexusdynamic.org/liblsl.dart/chat/>.
+
 ## 0.4.5
 
 - Rejoin over peer-to-peer transports: a participant that loses its

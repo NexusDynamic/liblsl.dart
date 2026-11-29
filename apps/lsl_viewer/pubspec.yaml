@@ -1,7 +1,7 @@
 name: lsl_viewer
 description: "Lab Streaming Layer stream and XDF recording viewer"
 publish_to: 'none'
-version: 0.3.8+0
+version: 0.3.9+0
 
 resolution: workspace
 
@@ -13,9 +13,9 @@ dependencies:
     sdk: flutter
   nexus_branding: ^0.1.0
   serial_transport: ^0.1.0
-  signal_viewer: ^0.2.3
-  signal_viewer_lsl: ^0.3.6
-  signal_viewer_serial: ^0.2.3
+  signal_viewer: ^0.2.4
+  signal_viewer_lsl: ^0.3.7
+  signal_viewer_serial: ^0.2.4
   signal_viewer_xdf: ^0.2.3
   # USB serial devices on Android.
   usb_serial: ^0.6.0

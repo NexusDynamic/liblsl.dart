@@ -82,4 +82,22 @@ void main() {
     expect(r[4].isNaN && r[5].isNaN, isTrue);
     expect(r[6], 9.0);
   });
+
+  test('reads across the wrap of the ring, NaN outside it', () {
+    final p = LiveProcessor(DerivedSpec.none, 1, 100, 8);
+    for (var start = 0; start < 13; start += 3) {
+      p.append([
+        Float64List.fromList([for (var i = 0; i < 3; i++) (start + i) * 1.0]),
+      ], start);
+    }
+    // Ticks 7..14 kept (capacity 8, 15 written).
+    expect(p.begin, 7);
+    final r = p.read(5, 17);
+    expect(r[0][0].isNaN && r[0][1].isNaN, isTrue);
+    expect(r[0].sublist(2, 10), [7.0, 8, 9, 10, 11, 12, 13, 14]);
+    expect(r[0][10].isNaN && r[0][11].isNaN, isTrue);
+    final one = p.readChannel(0, 9, 12, Float64List(3));
+    expect(one, [9.0, 10, 11]);
+    expect(p.read(20, 22)[0].every((v) => v.isNaN), isTrue);
+  });
 }

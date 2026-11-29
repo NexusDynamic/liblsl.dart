@@ -1,3 +1,11 @@
+## 0.3.9
+
+- Live spectrogram performance, keeps up with streaming audio.
+- Live traces are faster as well.
+- Linux: No longer crashes when an LSL stream sender goes away.
+- Web: Cross origin isolation so rendering works on a worker thread.
+- Requires `signal_viewer` ^0.2.4, `signal_viewer_lsl` ^0.3.7, `signal_viewer_serial` ^0.2.4.
+
 ## 0.3.8
 
 - Updated to flutter 3.50.1, web WASM now supports safari, ff, etc.

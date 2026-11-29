@@ -1,3 +1,35 @@
+## 0.2.4
+
+- Live spectrograms are smooth at audio rates. Before, a live spectrogram
+  was only redrawn when the trace view's automatic scale happened to change,
+  and each redraw recomputed the whole window (about 1200 FFTs at 44.1 kHz,
+  plus a colour object per pixel and a full image upload). Now new frames
+  are computed as samples arrive (`SpectrogramEngine`), at most once per
+  display frame, and kept as tile images of 64 columns, so an update
+  computes and uploads only what is new. The image, the time axis and the
+  rest of the plot are separate layers that repaint only when they change.
+  Time labels are at round times that move with the data.
+- Tabs showing the spectrogram or XY view no longer fetch trace data,
+  band power and channel quality in the background. The XY view follows
+  live data again (it too only updated on scale changes).
+- The live trace view reads its window into reused columns instead of
+  allocating new ones for every frame, and `envelopeOf` reduces a window in
+  one pass with each bin's samples walked as a run: about 5× faster for a
+  10 s window at 44.1 kHz.
+- `LiveColumnsInto`: an optional interface for `LiveData` to fill columns
+  the caller keeps (`ringColumns(into: ...)`). `TickSamples`: a live
+  source's samples by tick, for views that keep their own state.
+  `RegularRing.read` and `copy` copy in at most two runs.
+- `TabPlot` is rebuilt only when the view changes
+  (`StreamController.viewListenable`).
+- Band power (power colouring) is about 3× faster natively and 10× on
+  the web: only the band's bins are computed (Goertzel) when that is
+  cheaper than a whole spectrum, the window and DFT tables are kept for
+  the next channel, and the DFT no longer uses fftea's `Float64x2`, which
+  is emulated on wasm and JS. `fftea` is no longer a dependency.
+- `viridisLut`: viridis as 256 RGBA pixels.
+- Requires `signal_core` ^0.3.1.
+
 ## 0.2.3
 
 - Added wakelock toggle for all platforms (it's pretty annoying when

@@ -103,13 +103,22 @@ class RegularRing {
     }
   }
 
-  /// Copy ordinals [from, to) of [channel] into [dest] at [offset].
+  /// Copy ordinals [from, to) of [channel] into [dest] at [offset]
+  /// (those not kept are left as they are).
   void copy(int channel, int from, int to, Float64List dest, int offset) {
     final a = math.max(from, first), z = math.min(to, written);
-    final src = _data[channel];
-    for (var o = a; o < z; o++) {
-      dest[offset + o - from] = src[o % capacity];
-    }
+    copyRing(_data[channel], capacity, a, z, dest, offset + a - from);
+  }
+
+  /// Ordinals [from, to) of [channel] into `dest[0]`..`dest[to - from - 1]`,
+  /// NaN for those not kept.
+  void read(int channel, int from, int to, Float64List dest) {
+    final n = math.max(0, to - from);
+    final a = math.max(from, first).clamp(from, to);
+    final z = math.min(to, written).clamp(a, to);
+    if (a > from) dest.fillRange(0, a - from, double.nan);
+    copyRing(_data[channel], capacity, a, z, dest, a - from);
+    if (z < to) dest.fillRange(z - from, n, double.nan);
   }
 
   /// Tick of ordinal 0 on the grid at [gridRate].
@@ -199,24 +208,39 @@ class IrregularLog {
   }
 }
 
-/// Columns of [refs] from [rings] (by stream), see [LiveData.columnsAt].
+/// A [LiveData] that can also fill columns its caller keeps, so that
+/// reading a window does not allocate one every frame.
+abstract interface class LiveColumnsInto {
+  /// Like [LiveData.columnsAt], into [into] (one list per ref, each at
+  /// least `to - from` long). False if a stream has no data yet.
+  bool columnsInto(
+    List<ChannelRef> refs,
+    double rate,
+    int from,
+    int to,
+    List<Float64List> into,
+  );
+}
+
+/// Columns of [refs] from [rings] (by stream), see [LiveData.columnsAt];
+/// into [into] if given (see [LiveColumnsInto]).
 List<Float64List>? ringColumns(
   Map<int, RegularRing> rings,
   List<ChannelRef> refs,
   double rate,
   int from,
-  int to,
-) {
-  final bufs = {for (final r in refs) r.stream: rings[r.stream]};
-  if (bufs.values.any((b) => b == null)) return null;
+  int to, {
+  List<Float64List>? into,
+}) {
+  for (final r in refs) {
+    if (rings[r.stream] == null) return null;
+  }
   final n = math.max(0, to - from);
-  final cols = [
-    for (final _ in refs) Float64List(n)..fillRange(0, n, double.nan),
-  ];
+  final cols = into ?? [for (final _ in refs) Float64List(n)];
   for (var i = 0; i < refs.length; i++) {
-    final b = bufs[refs[i].stream]!;
+    final b = rings[refs[i].stream]!;
     final origin = b.origin(rate);
-    b.copy(refs[i].channel, from - origin, to - origin, cols[i], 0);
+    b.read(refs[i].channel, from - origin, to - origin, cols[i]);
   }
   return cols;
 }

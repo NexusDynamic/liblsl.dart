@@ -42,9 +42,11 @@ class OverviewStrip extends StatelessWidget {
           onHorizontalDragUpdate: (d) => _moveTo(d.localPosition.dx, width),
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: CustomPaint(
-              size: Size(width, 40),
-              painter: _OverviewPainter(controller, style),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size(width, 40),
+                painter: _OverviewPainter(controller, style),
+              ),
             ),
           ),
         );

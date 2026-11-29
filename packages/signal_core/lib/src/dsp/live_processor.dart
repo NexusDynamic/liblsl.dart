@@ -84,8 +84,8 @@ class LiveProcessor {
       }
     }
     final meanOf = spec.meanOf;
-    for (var i = from; i < n; i++) {
-      final slot = (_end + i - from) % capacity;
+    var slot = _end % capacity;
+    for (var i = from; i < n; i++, slot = slot + 1 == capacity ? 0 : slot + 1) {
       for (var c = 0; c < channelCount; c++) {
         _out[c][slot] = cols[c][i];
       }
@@ -124,10 +124,11 @@ class LiveProcessor {
   }
 
   void _fillNaN(int from, int to) {
-    for (var t = from; t < to; t++) {
-      final slot = t % capacity;
-      for (final o in _out) {
+    for (final o in _out) {
+      var slot = from % capacity;
+      for (var t = from; t < to; t++) {
         o[slot] = double.nan;
+        if (++slot == capacity) slot = 0;
       }
     }
   }
@@ -136,16 +137,43 @@ class LiveProcessor {
   /// where there are none.
   List<Float64List> read(int from, int to) {
     final n = math.max(0, to - from);
-    final a = math.max(from, begin), z = math.min(to, _end);
     return [
-      for (final o in _out)
-        () {
-          final col = Float64List(n)..fillRange(0, n, double.nan);
-          for (var t = a; t < z; t++) {
-            col[t - from] = o[t % capacity];
-          }
-          return col;
-        }(),
+      for (var c = 0; c < _out.length; c++)
+        readChannel(c, from, to, Float64List(n)),
     ];
+  }
+
+  /// Processed samples of ticks [from, to) of output channel [channel]
+  /// into [dest] (at least `to - from` long), NaN where there are none.
+  Float64List readChannel(int channel, int from, int to, Float64List dest) {
+    final n = math.max(0, to - from);
+    final a = math.max(from, begin), z = math.min(to, _end);
+    if (z <= a) {
+      dest.fillRange(0, n, double.nan);
+      return dest;
+    }
+    if (a > from) dest.fillRange(0, a - from, double.nan);
+    if (z < to) dest.fillRange(z - from, n, double.nan);
+    copyRing(_out[channel], capacity, a, z, dest, a - from);
+    return dest;
+  }
+}
+
+/// Copy ordinals [from, to) of a ring buffer of [capacity] (ordinal `o` in
+/// slot `o % capacity`) into [dest] at [offset], in at most two runs.
+void copyRing(
+  List<double> ring,
+  int capacity,
+  int from,
+  int to,
+  List<double> dest,
+  int offset,
+) {
+  if (to <= from) return;
+  final s = from % capacity;
+  final first = math.min(to - from, capacity - s);
+  dest.setRange(offset, offset + first, ring, s);
+  if (first < to - from) {
+    dest.setRange(offset + first, offset + to - from, ring, 0);
   }
 }
