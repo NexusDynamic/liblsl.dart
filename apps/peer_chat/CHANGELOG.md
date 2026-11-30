@@ -1,3 +1,10 @@
+## 1.0.1
+
+- Serverless rooms work with a Firefox (or Zen, or any Firefox-based) guest
+  when the answer code takes more than a few seconds to come back.
+  Firefox gives up after about eleven seconds so the connection checks stop
+  getting replies.
+
 ## 1.0.0
 
 First release as an app of its own. Until now it was the example in

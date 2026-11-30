@@ -53,6 +53,11 @@ const Duration _gatherTimeout = Duration(seconds: 8);
 /// within a round trip to the STUN server.
 const Duration _settleDelay = Duration(milliseconds: 750);
 
+/// How often a waiting guest re-adds the host's candidates. Firefox gives up
+/// about eleven seconds after its last pair fails; see
+/// [P2pGuest._keepCheckingUntilOpen].
+const Duration _recheckInterval = Duration(seconds: 5);
+
 /// Prefixes the one text frame that is not a hub frame: the close notice that
 /// carries a hub close code across, which a data channel has no field for.
 /// Hub frames are JSON objects, so they never start with a NUL.
@@ -178,6 +183,9 @@ class DataChannelHubLink implements HubLink {
         timeout,
         onTimeout: () => throw const P2pException(iceFailedMessage),
       );
+
+  /// Whether the channel has opened (and so [opened] has completed).
+  bool get hasOpened => _opened.isCompleted && !_closed;
 
   RTCPeerConnection get connection => _connection;
 
@@ -477,6 +485,7 @@ class P2pGuest {
 
   DataChannelHubLink? _link;
   bool _used = false;
+  Timer? _keepChecking;
 
   /// Builds the answer code for [invite].
   Future<String> answer() async {
@@ -485,13 +494,59 @@ class P2pGuest {
     await connection.setRemoteDescription(
       RTCSessionDescription(invite.offerSdp, 'offer'),
     );
-    return RoomAnswer(
+    final code = RoomAnswer(
       await _gatheredDescription(
         connection,
         _passiveDtls(await connection.createAnswer({})),
         waitFor: _candidateTypes(stunServers, turn),
       ),
     ).encode();
+    _keepCheckingUntilOpen(link);
+    return code;
+  }
+
+  /// Re-adds the host's candidates every [_recheckInterval] until the channel
+  /// opens, so that the guest's ICE agent never runs out of pairs to check.
+  ///
+  /// The guest starts checking the moment its answer exists, and nothing
+  /// answers until the host pastes it. Chrome calls the connection failed after
+  /// about fifteen seconds but keeps answering incoming checks, so it comes up
+  /// when the host's checks arrive. Firefox does not: its ICE fails for good
+  /// about eleven seconds in, and a host that pastes later than that fails
+  /// too, relay or no relay. Re-adding a candidate whose pair has failed
+  /// starts a fresh pair, which keeps Firefox checking for as long as this
+  /// runs. Measured with a TURN relay, with the host pasting three minutes
+  /// later: Firefox guests failed every time without this and connected with
+  /// it. It also keeps the guest's NAT bindings and TURN permissions towards
+  /// the host fresh, which the host's checks need to get in.
+  ///
+  /// It has to start straight away: re-adding after Firefox has failed does
+  /// not revive it.
+  void _keepCheckingUntilOpen(DataChannelHubLink link) {
+    final lines = invite.offerSdp.split(RegExp(r'\r?\n'));
+    final candidates = [
+      for (final line in lines)
+        if (line.startsWith('a=candidate:')) line.substring(2).trim(),
+    ];
+    if (candidates.isEmpty) return;
+    final mid = lines
+        .firstWhere((l) => l.startsWith('a=mid:'), orElse: () => 'a=mid:0')
+        .substring('a=mid:'.length)
+        .trim();
+    _keepChecking?.cancel();
+    _keepChecking = Timer.periodic(_recheckInterval, (_) {
+      if (!link.isOpen || link.hasOpened) {
+        _keepChecking?.cancel();
+        return;
+      }
+      for (final candidate in candidates) {
+        unawaited(
+          link.connection
+              .addCandidate(RTCIceCandidate(candidate, mid, 0))
+              .catchError((Object _) {}),
+        );
+      }
+    });
   }
 
   /// [answer] with the guest as the DTLS server, so that the host starts the
@@ -537,5 +592,8 @@ class P2pGuest {
   );
 
   /// Tears the connection down. Harmless once the session has closed it.
-  Future<void> close() async => _link?.close();
+  Future<void> close() async {
+    _keepChecking?.cancel();
+    await _link?.close();
+  }
 }
