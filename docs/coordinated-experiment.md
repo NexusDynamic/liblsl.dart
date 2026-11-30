@@ -290,7 +290,7 @@ only.
 The packages are added with `dart pub add liblsl_coordinator`, which
 includes `peer_coordinator`. A Flutter application uses the same session
 code; the
-[chat example](../packages/peer_coordinator/example) shows a session
+[chat app](../apps/peer_chat) shows a session
 connected to a user interface.
 
 ## Further reading

@@ -9,7 +9,6 @@ workspace:
   - packages/lsl_core
   - packages/liblsl
   - packages/peer_coordinator
-  - packages/peer_coordinator/example
   - packages/liblsl_coordinator
   - packages/webrtc_coordinator
   - packages/webrtc_coordinator_flutter
@@ -28,6 +27,7 @@ workspace:
   - apps/liblsl_test
   - apps/transport_timing
   - apps/transport_timing_analysis
+  - apps/peer_chat
 dev_dependencies:
   melos: ^8.2.2
   # tool/release.dart

@@ -32,6 +32,7 @@ jobs:
       is_app: ${{ steps.parse.outputs.is_app }}
       publishable: ${{ steps.parse.outputs.publishable }}
       prerelease: ${{ steps.parse.outputs.prerelease }}
+      web_path: ${{ steps.parse.outputs.web_path }}
     steps:
       - uses: actions/checkout@v7
 
@@ -97,7 +98,7 @@ jobs:
     with:
       app: ${{ needs.parse.outputs.package }}
       version: ${{ needs.parse.outputs.version }}
-      base-href: /${{ github.event.repository.name }}/${{ needs.parse.outputs.package }}/
+      base-href: /${{ github.event.repository.name }}/${{ needs.parse.outputs.web_path }}/
     secrets: inherit
 
   pub-publish:
@@ -279,8 +280,9 @@ jobs:
             dist/*.apk
           fail_on_unmatched_files: true
 
-      # To /<app>/ of gh-pages, which also holds the site (pages.yml), the
-      # other apps and the benchmark data (dev/bench), so keep other files.
+      # To /<app>/ of gh-pages (or the app's release/pages-path), which also
+      # holds the site (pages.yml), the other apps and the benchmark data
+      # (dev/bench), so keep other files.
       - name: Deploy web build to GitHub Pages
         if: needs.build-app.outputs.has-web == 'true' && needs.parse.outputs.prerelease != 'true'
         uses: peaceiris/actions-gh-pages@v4
@@ -288,6 +290,6 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: site
-          destination_dir: ${{ needs.parse.outputs.package }}
+          destination_dir: ${{ needs.parse.outputs.web_path }}
           keep_files: true
           commit_message: "Deploy ${{ needs.parse.outputs.package }} ${{ needs.parse.outputs.version }}"

@@ -18,7 +18,9 @@ package is pure Dart and runs on every Dart platform, including the web.
 
 [API documentation](https://pub.dev/documentation/peer_coordinator/latest/) ·
 [Guide: a coordinated experiment](https://github.com/NexusDynamic/liblsl.dart/blob/main/docs/coordinated-experiment.md) ·
-[Example: a chat application](https://github.com/NexusDynamic/liblsl.dart/tree/main/packages/peer_coordinator/example)
+[Example](https://github.com/NexusDynamic/liblsl.dart/tree/main/packages/peer_coordinator/example/peer_coordinator_example.dart) ·
+[A chat application](https://github.com/NexusDynamic/liblsl.dart/tree/main/apps/peer_chat)
+([try it](https://nexusdynamic.org/liblsl.dart/chat/))
 
 ## Installation
 

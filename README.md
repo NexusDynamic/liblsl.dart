@@ -91,6 +91,7 @@ notes and usage examples are in the
 | [liblsl_coordinator](./packages/liblsl_coordinator) | library | LSL transport for `peer_coordinator` | [![Pub Version](https://img.shields.io/pub/v/liblsl_coordinator)](https://pub.dev/packages/liblsl_coordinator) |
 | [webrtc_coordinator](./packages/webrtc_coordinator) | library | Peer-to-peer WebRTC transport for `peer_coordinator` | [![Pub Version](https://img.shields.io/pub/v/webrtc_coordinator)](https://pub.dev/packages/webrtc_coordinator) |
 | [webrtc_coordinator_flutter](./packages/webrtc_coordinator_flutter) | library | `flutter_webrtc` binding for `webrtc_coordinator` | [![Pub Version](https://img.shields.io/pub/v/webrtc_coordinator_flutter)](https://pub.dev/packages/webrtc_coordinator_flutter) |
+| [peer_chat](./apps/peer_chat) | application | Multi-device chat on `peer_coordinator`, over a hub, WebRTC, or serverless in the browser | [web app](https://nexusdynamic.org/liblsl.dart/chat/) · [1.0.0](https://github.com/NexusDynamic/liblsl.dart/releases/tag/peer_chat-v1.0.0) |
 
 ## Validating timing
 

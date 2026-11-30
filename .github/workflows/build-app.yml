@@ -10,6 +10,8 @@ name: Build app
 # targets also build the `lsl` command line tool (packages/lsl_tools): it goes
 # in the viewer's archive under cli/ (Linux, Windows) and in its own
 # lsl-cli-<version>-<target> archive.
+# An app can pass dart-defines to one target's build with
+# apps/<app>/release/<target>-defines.json (--dart-define-from-file).
 
 on:
   workflow_call:
@@ -51,6 +53,7 @@ on:
           - liblsl_test
           - transport_timing
           - transport_timing_analysis
+          - peer_chat
       version:
         description: "Version string used in the artifact file names"
         required: false
@@ -160,10 +163,14 @@ jobs:
       - name: Build
         working-directory: apps/${{ inputs.app }}
         run: |
+          DEFINES=()
+          if [ -f "release/${{ matrix.target }}-defines.json" ]; then
+            DEFINES=("--dart-define-from-file=release/${{ matrix.target }}-defines.json")
+          fi
           case "${{ matrix.target }}" in
-            android) flutter build apk --release --split-per-abi ;;
-            web)     flutter build web --release --wasm -O4 --no-source-maps --strip-wasm --base-href "${{ inputs.base-href }}" ;;
-            *)       flutter build "${{ matrix.target }}" --release ;;
+            android) flutter build apk --release --split-per-abi "${DEFINES[@]}" ;;
+            web)     flutter build web --release --wasm -O4 --no-source-maps --strip-wasm --base-href "${{ inputs.base-href }}" "${DEFINES[@]}" ;;
+            *)       flutter build "${{ matrix.target }}" --release "${DEFINES[@]}" ;;
           esac
 
       # A bundle: bin/lsl[.exe] and lib/ with liblsl (from its build hook).

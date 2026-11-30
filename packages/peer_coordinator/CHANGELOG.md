@@ -1,3 +1,11 @@
+## Unreleased
+
+- The example is now a short program
+  (`example/peer_coordinator_example.dart`): two nodes, an election, and
+  messages both ways. The chat app that was the example moved to
+  [`apps/peer_chat`](https://github.com/NexusDynamic/liblsl.dart/tree/main/apps/peer_chat)
+  in the repository.
+
 ## 0.4.6
 
 - The hub's logic is now `HubCore`, which has no server attached and is

@@ -39,6 +39,15 @@ PUBSPEC_VERSION="$(sed -nE 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p' "$PU
 [ "${PUBSPEC_VERSION%%+*}" = "$VERSION" ] ||
   fail "$REL_PATH/pubspec.yaml has version '$PUBSPEC_VERSION' but the tag is '$VERSION'. Run tool/release.sh $PACKAGE $VERSION first."
 
+# Where an app's web build goes on GitHub Pages: its name, unless the app
+# says otherwise in release/pages-path (the chat keeps its /chat/ URL).
+WEB_PATH="$PACKAGE"
+if [ "$IS_APP" = true ] && [ -f "$ROOT/$REL_PATH/release/pages-path" ]; then
+  WEB_PATH="$(tr -d '[:space:]' < "$ROOT/$REL_PATH/release/pages-path")"
+  [[ "$WEB_PATH" =~ ^[a-z0-9][a-z0-9_-]*$ ]] ||
+    fail "$REL_PATH/release/pages-path should hold one path segment, not '$WEB_PATH'."
+fi
+
 if grep -qE "^publish_to:[[:space:]]*['\"]?none" "$PUBSPEC"; then
   PUBLISHABLE=false
 else
@@ -62,4 +71,5 @@ fi
   echo "is_app=$IS_APP"
   echo "publishable=$PUBLISHABLE"
   echo "prerelease=$PRERELEASE"
+  echo "web_path=$WEB_PATH"
 } >> "$OUT"

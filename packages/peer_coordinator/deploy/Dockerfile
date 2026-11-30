@@ -16,8 +16,7 @@ WORKDIR /build
 # workspace containing only the hub's package. peer_coordinator's own pubspec
 # says `resolution: workspace`, so it still needs *a* root — just not that one.
 COPY packages/peer_coordinator/ packages/peer_coordinator/
-RUN rm -rf packages/peer_coordinator/example \
-    && printf 'name: hub_build\nenvironment:\n  sdk: ^3.12.2\nworkspace:\n  - packages/peer_coordinator\n' > pubspec.yaml \
+RUN printf 'name: hub_build\nenvironment:\n  sdk: ^3.12.2\nworkspace:\n  - packages/peer_coordinator\n' > pubspec.yaml \
     && dart pub get
 
 RUN dart compile exe packages/peer_coordinator/bin/hub.dart -o /build/hub

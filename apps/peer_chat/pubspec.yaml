@@ -1,0 +1,44 @@
+name: peer_chat
+description: >-
+  A multi-device chat app built on peer_coordinator: election, membership and
+  the user-message channel, over a WebSocket hub, WebRTC, or serverless with
+  the host's page as the hub.
+publish_to: 'none'
+homepage: https://zeyus.com/
+repository: https://github.com/NexusDynamic/liblsl.dart
+issue_tracker: https://github.com/NexusDynamic/liblsl.dart/issues
+
+resolution: workspace
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  peer_coordinator: ^0.4.6
+  # The WebRTC transport, so the same chat can run peer-to-peer with the hub
+  # demoted to discovery and signalling. Brings flutter_webrtc with it, which
+  # is why the pure-Dart half lives in a separate package.
+  webrtc_coordinator_flutter: ^0.2.5
+  flutter:
+    sdk: flutter
+  # setUrlStrategy(null): this app has no routes, and the URL fragment carries
+  # an invite that Flutter's default hash routing would otherwise eat.
+  flutter_web_plugins:
+    sdk: flutter
+  # Used directly by the serverless rooms (lib/src/p2p/p2p_room.dart).
+  flutter_webrtc: ^1.6.0
+  logging: ^1.3.0
+  cupertino_icons: ^2.0.0
+  # The Material widgets, now outside the Flutter SDK (migrated with
+  # `dart fix --apply --code=migrate_design_widgets`).
+  material_ui: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
