@@ -1,6 +1,6 @@
 {
-    "name": "peer_coordinator_example",
-    "short_name": "peer_coordinator_example",
+    "name": "peer_chat",
+    "short_name": "peer_chat",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
