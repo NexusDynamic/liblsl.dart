@@ -1,3 +1,7 @@
+## 2.0.10
+
+- Web: fix the timing report failing with `Unsupported operation: RawReceivePort`.
+
 ## 2.0.9
 
 - Faster live views (`signal_viewer`).

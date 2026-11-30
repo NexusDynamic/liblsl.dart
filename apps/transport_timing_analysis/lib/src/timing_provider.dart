@@ -1,5 +1,3 @@
-import 'dart:isolate';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:signal_viewer/signal_viewer.dart';
@@ -102,8 +100,9 @@ class TimingProvider extends SourceProvider {
   }();
 
   /// Apart from anything of this object, which an isolate cannot be sent.
-  static Future<Report> _analyse(List<RunLog> logs) =>
-      Isolate.run(() => analyse(logs));
+  /// `compute`, not `Isolate.run`: on the web there are no isolates, and
+  /// `compute` runs it on the one thread there is.
+  static Future<Report> _analyse(List<RunLog> logs) => compute(analyse, logs);
 
   /// The session and pair behind a row of the report, if that device's log
   /// has samples from that sender.
