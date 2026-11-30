@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.7
 
 - The example is now a short program
   (`example/peer_coordinator_example.dart`): two nodes, an election, and
