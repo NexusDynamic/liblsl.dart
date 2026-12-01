@@ -4,9 +4,8 @@ import 'colors.dart';
 
 /// The light theme of the applications.
 ThemeData nexusLightTheme() => _theme(
-  ColorScheme.fromSeed(
-    seedColor: NexusColors.brand500,
-  ).copyWith(primary: NexusColors.brand700, surface: NexusColors.zinc50),
+  ColorScheme.fromSeed(seedColor: NexusColors.brand500)
+      .copyWith(primary: NexusColors.brand700, surface: NexusColors.zinc50),
 );
 
 /// The dark theme of the applications, on the near-black of nexusdynamic.org.

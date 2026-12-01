@@ -117,9 +117,8 @@ class _InviteCardState extends State<_InviteCard> {
   Future<void> _copyLink() async {
     await Clipboard.setData(ClipboardData(text: _link));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Invite link copied')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Invite link copied')));
   }
 
   void _accept() {

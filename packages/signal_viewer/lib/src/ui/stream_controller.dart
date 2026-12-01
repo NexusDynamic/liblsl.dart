@@ -836,9 +836,8 @@ class StreamController extends ChangeNotifier {
     if (_disposed || q == null) return;
     final flagsChanged =
         q.length != _quality.length ||
-        [
-          for (var i = 0; i < q.length; i++) q[i].flag != _quality[i].flag,
-        ].any((x) => x);
+        [for (var i = 0; i < q.length; i++) q[i].flag != _quality[i].flag]
+            .any((x) => x);
     _quality = q;
     if (flagsChanged) notifyListeners();
     _frame.ping();

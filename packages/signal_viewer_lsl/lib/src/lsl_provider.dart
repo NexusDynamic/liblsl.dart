@@ -4,11 +4,14 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import 'lsl_session.dart';
+
 import 'package:lsl_tools/lsl_tools.dart';
+
 import 'lsl_dialogs.dart';
 import 'network_prep.dart';
 import 'lsl_forward.dart';
 import 'lsl_replay.dart';
+
 import 'package:signal_viewer/signal_viewer.dart';
 
 /// LSL settings kept in [Preferences.extra].

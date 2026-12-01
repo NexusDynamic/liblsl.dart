@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:lsl_tools/lsl_tools.dart';
+
 import 'lsl_provider.dart';
+
 import 'package:signal_viewer/signal_viewer.dart';
 import 'package:xml/xml.dart';
 

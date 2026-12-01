@@ -230,9 +230,8 @@ void main() {
   }, skip: hasSocat ? false : 'socat not available');
 
   test('an SD card recording opens as XDF', () async {
-    final bytes = File(
-      '../openbci_cyton/test/fixtures/OBCI_23_head.TXT',
-    ).readAsBytesSync();
+    final bytes = File('../openbci_cyton/test/fixtures/OBCI_23_head.TXT')
+        .readAsBytesSync();
     final out = BytesBuilder();
     await convertCytonSdToXdf(Stream.value(bytes), _Collect(out));
     final session = await XdfSession.open(

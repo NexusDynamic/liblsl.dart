@@ -95,9 +95,8 @@ class _ChatPageState extends State<ChatPage> {
   void _openInvites() {
     final host = widget.host;
     if (host == null) return;
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => InvitePage(host: host)));
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => InvitePage(host: host)));
   }
 
   void _showRoster() {

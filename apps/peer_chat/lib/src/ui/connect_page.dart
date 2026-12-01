@@ -637,9 +637,8 @@ class _ConnectPageState extends State<ConnectPage> {
           ? 'You host the room; it closes for everyone when you leave. One '
                 'person per room starts it.'
           : 'Joins a room someone has already started.',
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     ),
     const SizedBox(height: 16),
     TextFormField(

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:signal_viewer/signal_viewer.dart';
 
 import 'package:lsl_tools/lsl_tools.dart';
+
 import 'lsl_session.dart';
 
 /// Makes the outlet a forward publishes to: an LSL outlet here, or one on

@@ -101,9 +101,8 @@ class _AnswerPageState extends State<AnswerPage> {
     if (answer == null) return;
     await Clipboard.setData(ClipboardData(text: answer));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Answer code copied')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Answer code copied')));
   }
 
   @override

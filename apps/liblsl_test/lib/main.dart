@@ -3,7 +3,9 @@ import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:liblsl/lsl.dart';
+
 import 'dart:math';
+
 import 'package:flutter_multicast_lock/flutter_multicast_lock.dart';
 import 'package:nexus_branding/nexus_branding.dart';
 

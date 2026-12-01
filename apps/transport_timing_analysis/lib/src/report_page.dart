@@ -53,9 +53,8 @@ class _ReportPageState extends State<_ReportPage> {
     final report = await _report;
     await Clipboard.setData(ClipboardData(text: text(report)));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Copied the report as $what')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Copied the report as $what')));
   }
 
   /// Logs are being closed and what is left analysed again.

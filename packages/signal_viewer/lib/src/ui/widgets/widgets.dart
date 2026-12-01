@@ -127,9 +127,9 @@ class _LogSliderState extends State<LogSlider> {
             min: lo,
             max: hi,
             onChanged: (p) {
-              final v = niceScale(
-                math.pow(10, p).toDouble(),
-              ).clamp(widget.min, widget.max).toDouble();
+              final v = niceScale(math.pow(10, p).toDouble())
+                  .clamp(widget.min, widget.max)
+                  .toDouble();
               if (v != widget.value) widget.onChanged(v);
             },
           ),
