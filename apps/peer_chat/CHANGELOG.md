@@ -1,3 +1,7 @@
+## 1.1.0
+
+- Requires `material_ui` ^1.11.0, and so Flutter >=3.47.0 (Dart ^3.13.0).
+
 ## 1.0.1
 
 - Serverless rooms work with a Firefox (or Zen, or any Firefox-based) guest

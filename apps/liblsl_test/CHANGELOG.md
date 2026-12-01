@@ -1,3 +1,8 @@
+## 1.3.0
+
+- Migrate from `flutter/material.dart` to `material_ui/material_ui.dart`.
+- Requires Flutter >=3.47.0 (Dart ^3.13.0), since `material_ui` does.
+
 ## 1.2.2
 
 - migrate to `launcher_icons` from `flutter_launcher_icons`

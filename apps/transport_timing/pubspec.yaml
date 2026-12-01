@@ -9,11 +9,11 @@ issue_tracker: https://github.com/NexusDynamic/liblsl.dart/issues
 
 resolution: workspace
 
-version: 2.0.8+0
+version: 2.1.0+0
 
 environment:
-  sdk: ^3.12.2
-  flutter: ">=3.27.1"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
@@ -34,6 +34,7 @@ dependencies:
   share_plus: ^13.1.0
   permission_handler: ^13.0.0
   flutter_refresh_rate_control: ^0.1.0+0
+  material_ui: ^1.11.0
 
 dev_dependencies:
   launcher_icons: ^0.16.0

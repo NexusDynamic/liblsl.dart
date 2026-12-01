@@ -45,7 +45,7 @@ networks that multicast does not reach. OpenBCI Cyton boards and other serial
 devices are supported, including through WebSerial in the browser.
 
 **[Web app](https://nexusdynamic.org/liblsl.dart/lsl_viewer/)** ·
-**[Download 0.3.9](https://github.com/NexusDynamic/liblsl.dart/releases/tag/lsl_viewer-v0.3.9)**
+**[Download 0.4.0](https://github.com/NexusDynamic/liblsl.dart/releases/tag/lsl_viewer-v0.4.0)**
 (Windows, macOS, Linux, Android) ·
 [Website](https://nexusdynamic.org/liblsl.dart/) ·
 [Bridge and relay guide](./packages/lsl_tools/doc/relay.md) ·
@@ -59,7 +59,7 @@ devices are supported, including through WebSerial in the browser.
 
 | Name | Type | Description | Get it |
 | --- | --- | --- | --- |
-| [lsl_viewer](./apps/lsl_viewer) | application | Viewer for XDF recordings and live LSL streams | [web app](https://nexusdynamic.org/liblsl.dart/lsl_viewer/) · [0.3.9](https://github.com/NexusDynamic/liblsl.dart/releases/tag/lsl_viewer-v0.3.9) |
+| [lsl_viewer](./apps/lsl_viewer) | application | Viewer for XDF recordings and live LSL streams | [web app](https://nexusdynamic.org/liblsl.dart/lsl_viewer/) · [0.4.0](https://github.com/NexusDynamic/liblsl.dart/releases/tag/lsl_viewer-v0.4.0) |
 | [signal_viewer](./packages/signal_viewer) | library | Flutter viewer for multichannel signals, with pluggable source providers | [![Pub Version](https://img.shields.io/pub/v/signal_viewer)](https://pub.dev/packages/signal_viewer) |
 | [signal_viewer_lsl](./packages/signal_viewer_lsl) | library | Source provider for LSL streams | [![Pub Version](https://img.shields.io/pub/v/signal_viewer_lsl)](https://pub.dev/packages/signal_viewer_lsl) |
 | [signal_viewer_xdf](./packages/signal_viewer_xdf) | library | Source provider for XDF recordings | [![Pub Version](https://img.shields.io/pub/v/signal_viewer_xdf)](https://pub.dev/packages/signal_viewer_xdf) |
@@ -91,16 +91,16 @@ notes and usage examples are in the
 | [liblsl_coordinator](./packages/liblsl_coordinator) | library | LSL transport for `peer_coordinator` | [![Pub Version](https://img.shields.io/pub/v/liblsl_coordinator)](https://pub.dev/packages/liblsl_coordinator) |
 | [webrtc_coordinator](./packages/webrtc_coordinator) | library | Peer-to-peer WebRTC transport for `peer_coordinator` | [![Pub Version](https://img.shields.io/pub/v/webrtc_coordinator)](https://pub.dev/packages/webrtc_coordinator) |
 | [webrtc_coordinator_flutter](./packages/webrtc_coordinator_flutter) | library | `flutter_webrtc` binding for `webrtc_coordinator` | [![Pub Version](https://img.shields.io/pub/v/webrtc_coordinator_flutter)](https://pub.dev/packages/webrtc_coordinator_flutter) |
-| [peer_chat](./apps/peer_chat) | application | Multi-device chat on `peer_coordinator`, over a hub, WebRTC, or serverless in the browser | [web app](https://nexusdynamic.org/liblsl.dart/chat/) · [1.0.1](https://github.com/NexusDynamic/liblsl.dart/releases/tag/peer_chat-v1.0.1) |
+| [peer_chat](./apps/peer_chat) | application | Multi-device chat on `peer_coordinator`, over a hub, WebRTC, or serverless in the browser | [web app](https://nexusdynamic.org/liblsl.dart/chat/) · [1.1.0](https://github.com/NexusDynamic/liblsl.dart/releases/tag/peer_chat-v1.1.0) |
 
 ## Validating timing
 
 | Name | Type | Description | Get it |
 | --- | --- | --- | --- |
-| [transport_timing](./apps/transport_timing) | application | Measures one-way latency, jitter, loss and clock drift between devices over LSL, WebSocket and WebRTC | [2.0.8](https://github.com/NexusDynamic/liblsl.dart/releases/tag/transport_timing-v2.0.8) |
-| [transport_timing_analysis](./apps/transport_timing_analysis) | application | Collates and visualises the run logs written by `transport_timing` | [web app](https://nexusdynamic.org/liblsl.dart/transport_timing_analysis/) · [2.0.10](https://github.com/NexusDynamic/liblsl.dart/releases/tag/transport_timing_analysis-v2.0.10) |
+| [transport_timing](./apps/transport_timing) | application | Measures one-way latency, jitter, loss and clock drift between devices over LSL, WebSocket and WebRTC | [2.1.0](https://github.com/NexusDynamic/liblsl.dart/releases/tag/transport_timing-v2.1.0) |
+| [transport_timing_analysis](./apps/transport_timing_analysis) | application | Collates and visualises the run logs written by `transport_timing` | [web app](https://nexusdynamic.org/liblsl.dart/transport_timing_analysis/) · [2.1.0](https://github.com/NexusDynamic/liblsl.dart/releases/tag/transport_timing_analysis-v2.1.0) |
 | [timing_core](./packages/timing_core) | library | Record format and analysis for transport timing runs | [![Pub Version](https://img.shields.io/pub/v/timing_core)](https://pub.dev/packages/timing_core) |
-| [liblsl_test](./apps/liblsl_test) | application | Test application for `liblsl` with Flutter on each platform | [1.2.1](https://github.com/NexusDynamic/liblsl.dart/releases/tag/liblsl_test-v1.2.1) |
+| [liblsl_test](./apps/liblsl_test) | application | Test application for `liblsl` with Flutter on each platform | [1.3.0](https://github.com/NexusDynamic/liblsl.dart/releases/tag/liblsl_test-v1.3.0) |
 
 ## Devices
 

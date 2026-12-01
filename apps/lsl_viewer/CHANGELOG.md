@@ -1,3 +1,10 @@
+## 0.4.0
+
+- Migrate from `flutter/material.dart` to `material_ui/material_ui.dart`.
+- Requires Flutter >=3.47.0 (Dart ^3.13.0), since `material_ui` does.
+- Requires `signal_viewer` ^0.3.0, `signal_viewer_lsl` ^0.4.0,
+  `signal_viewer_serial` ^0.3.0, `signal_viewer_xdf` ^0.3.0.
+
 ## 0.3.9
 
 - Live spectrogram performance, keeps up with streaming audio.

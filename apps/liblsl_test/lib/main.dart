@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:liblsl/lsl.dart';
 import 'dart:math';
 import 'package:flutter_multicast_lock/flutter_multicast_lock.dart';

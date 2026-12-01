@@ -8,8 +8,8 @@ issue_tracker: https://github.com/NexusDynamic/liblsl.dart/issues
 resolution: workspace
 
 environment:
-  sdk: ^3.12.2
-  flutter: ">=3.27.1"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
@@ -23,3 +23,4 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   lints: ^6.0.0
+  material_ui: ^1.11.0

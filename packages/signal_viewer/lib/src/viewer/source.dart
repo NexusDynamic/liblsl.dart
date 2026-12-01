@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lsl_core/lsl_core.dart' show LSLChannelFormat, LslChunk;
 
 import '../model/stream_info.dart';

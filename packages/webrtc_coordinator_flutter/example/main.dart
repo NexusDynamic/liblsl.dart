@@ -5,7 +5,7 @@
 // network, and pass the hub address and secret with --dart-define:
 //
 //   flutter run --dart-define=HUB=ws://192.168.1.10:8080 --dart-define=SECRET=...
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:peer_coordinator/websocket.dart' show HubCredentials;
 import 'package:webrtc_coordinator_flutter/webrtc_coordinator_flutter.dart';
 

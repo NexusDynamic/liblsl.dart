@@ -10,10 +10,11 @@ issue_tracker: https://github.com/NexusDynamic/liblsl.dart/issues
 
 resolution: workspace
 
-version: 1.0.1+1
+version: 1.1.0+1
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   peer_coordinator: ^0.4.6
@@ -33,7 +34,7 @@ dependencies:
   cupertino_icons: ^2.0.0
   # The Material widgets, now outside the Flutter SDK (migrated with
   # `dart fix --apply --code=migrate_design_widgets`).
-  material_ui: any
+  material_ui: ^1.11.0
 
 dev_dependencies:
   flutter_test:

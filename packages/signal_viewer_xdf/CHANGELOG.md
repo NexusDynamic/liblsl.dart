@@ -1,3 +1,7 @@
+## 0.3.0
+
+- Requires `signal_viewer` ^0.3.0, and so Flutter >=3.47.0 (Dart ^3.13.0).
+
 ## 0.2.3
 
 - Requires `signal_viewer` ^0.2.3.

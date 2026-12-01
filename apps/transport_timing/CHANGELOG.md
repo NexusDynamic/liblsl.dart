@@ -1,3 +1,8 @@
+## 2.1.0
+
+- Migrate from `flutter/material.dart` to `material_ui/material_ui.dart`.
+- Requires Flutter >=3.47.0 (Dart ^3.13.0), since `material_ui` does.
+
 ## 2.0.8
 
 - Requires `liblsl` ^1.2.2, `liblsl_coordinator` ^0.6.3.

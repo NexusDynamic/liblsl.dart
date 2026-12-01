@@ -8,7 +8,7 @@ values are in `site/style.css`.
 ## Themes
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexus_branding/nexus_branding.dart';
 
 Future<void> main() async {

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fullscreen/flutter_fullscreen.dart';
 import 'package:flutter_multicast_lock/flutter_multicast_lock.dart';
 import 'package:flutter_refresh_rate_control/flutter_refresh_rate_control.dart';

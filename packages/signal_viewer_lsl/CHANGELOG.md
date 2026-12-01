@@ -1,3 +1,9 @@
+## 0.4.0
+
+- Migrate from `flutter/material.dart` to `material_ui/material_ui.dart`.
+- Requires Flutter >=3.47.0 (Dart ^3.13.0), since `material_ui` does.
+- Requires `signal_viewer` ^0.3.0.
+
 ## 0.3.7
 
 - `LslSession` implements `LiveColumnsInto` (live views read without

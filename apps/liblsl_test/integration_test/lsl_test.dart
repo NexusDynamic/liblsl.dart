@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Key, Text;
+import 'package:material_ui/material_ui.dart' show Key, Text;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:liblsl_test/main.dart';

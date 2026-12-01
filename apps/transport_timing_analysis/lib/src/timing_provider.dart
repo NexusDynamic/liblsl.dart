@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signal_viewer/signal_viewer.dart';
 import 'package:timing_core/timing_core.dart';
 
