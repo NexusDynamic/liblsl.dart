@@ -42,6 +42,10 @@ class Package {
   /// Shipped files changed since [lastTag].
   int changed = 0;
 
+  /// Of [changed], those that can reach a dependent: not the example, and
+  /// not the pubspec when only its `dev_dependencies` (or overrides) changed.
+  int changedForDependents = 0;
+
   bool get isApp => dir.startsWith('apps/');
 
   /// A private package that is not an app is never released.
@@ -134,15 +138,21 @@ Map<String, Package> loadWorkspace() {
       }
     }
     if (package.lastTag == null) continue;
-    package.changed = lines(
-      run('git', [
-        'diff',
-        '--name-only',
-        '${package.name}-v${package.lastTag}',
-        '--',
-        package.dir,
-      ]),
-    ).where((f) => !_notShipped.hasMatch(f)).length;
+    final lastTag = '${package.name}-v${package.lastTag}';
+    final changed = lines(
+      run('git', ['diff', '--name-only', lastTag, '--', package.dir]),
+    ).where((f) => !_notShipped.hasMatch(f)).toList();
+    package.changed = changed.length;
+    package.changedForDependents = changed.where((f) {
+      if (f.startsWith('${package.dir}/example/')) return false;
+      if (f == '${package.dir}/pubspec.yaml') {
+        return _forDependents(
+              run('git', ['show', '$lastTag:$f'], check: false),
+            ) !=
+            _forDependents(package.pubspec.readAsStringSync());
+      }
+      return true;
+    }).length;
   }
 
   // Dependencies first.
@@ -157,6 +167,23 @@ Map<String, Package> loadWorkspace() {
 
   packages.values.forEach(visit);
   return sorted;
+}
+
+/// A pubspec as its dependents see it: without what pub ignores in a
+/// dependency (`dev_dependencies`, `dependency_overrides`).
+String _forDependents(String pubspec) {
+  final Object? spec;
+  try {
+    spec = loadYaml(pubspec);
+  } on YamlException {
+    return pubspec;
+  }
+  if (spec is! Map) return pubspec;
+  return jsonEncode({
+    for (final MapEntry(:key, :value) in spec.entries)
+      if (key != 'dev_dependencies' && key != 'dependency_overrides')
+        '$key': value,
+  });
 }
 
 bool hasChangelogHeading(Package package, Version version) =>
@@ -216,7 +243,12 @@ Problems findProblems(Map<String, Package> packages, {bool checkOnly = false}) {
           '${dep.tagVersion}: bump $depName ${dep.tagVersion} --cascade',
         );
       }
-      if (!checkOnly && package.ready && dep.unbumped) {
+      // Only a change that reaches the dependent blocks its release; the
+      // dependency's own "version unchanged" warning still lists the rest.
+      if (!checkOnly &&
+          package.ready &&
+          dep.unbumped &&
+          dep.changedForDependents > 0) {
         problems.errors.add(
           '${package.name} is ready, but $depName has changed since '
           '${dep.name}-v${dep.lastTag} without a new version',
@@ -227,7 +259,9 @@ Problems findProblems(Map<String, Package> packages, {bool checkOnly = false}) {
     if (package.unbumped) {
       problems.warnings.add(
         '${package.name}: ${package.changed} shipped file(s) changed since '
-        '${package.name}-v${package.lastTag}, version unchanged',
+        '${package.name}-v${package.lastTag}, version unchanged'
+        '${package.changedForDependents == 0 ? ' (example or dev only; '
+                  'dependents can still be released)' : ''}',
       );
     }
     if (package.ready && !hasChangelogHeading(package, package.tagVersion)) {
