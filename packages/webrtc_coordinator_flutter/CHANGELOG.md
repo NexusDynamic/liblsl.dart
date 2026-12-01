@@ -1,7 +1,6 @@
 ## Unreleased
 
 - `example` app migrated from `flutter/material.dart` to `material_ui/material_ui.dart`.
-- Requires Flutter >=3.47.0 (Dart ^3.13.0), since `material_ui` does.
 
 ## 0.2.5
 
