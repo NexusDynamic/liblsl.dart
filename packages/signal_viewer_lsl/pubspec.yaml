@@ -20,7 +20,7 @@ dependencies:
   # that stream discovery needs.
   flutter_multicast_lock: ^1.2.1
   lsl_tools: ^0.3.4
-  permission_handler: ^13.0.1
+  permission_handler: ^13.1.1
   signal_viewer: ^0.3.0
   xml: ^7.1.0
   material_ui: ^1.11.0

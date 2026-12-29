@@ -32,7 +32,7 @@ dependencies:
   flutter_fullscreen: ^2.0.1
   wakelock_plus: ^1.6.0
   share_plus: ^13.1.0
-  permission_handler: ^13.0.0
+  permission_handler: ^13.1.1
   flutter_refresh_rate_control: ^0.1.0+0
   material_ui: ^1.11.0
 
