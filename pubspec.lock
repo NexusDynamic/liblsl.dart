@@ -237,10 +237,10 @@ packages:
     dependency: transitive
     description:
       name: dartdoc
-      sha256: "3dfb23b7a01510d4554da221b28cbe7f37c9c07fccdba5b3133519d953c4598b"
+      sha256: "935e08363234cebfcb244fa072b2ff2c54376e389db70dfff78af900dce8ce42"
       url: "https://pub.dev"
     source: hosted
-    version: "9.0.11"
+    version: "10.0.0"
   dbus:
     dependency: transitive
     description:
