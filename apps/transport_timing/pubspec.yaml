@@ -34,7 +34,7 @@ dependencies:
   share_plus: ^13.1.0
   permission_handler: ^13.0.0
   flutter_refresh_rate_control: ^0.1.0+0
-  material_ui: ^1.11.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   launcher_icons: ^0.16.0
