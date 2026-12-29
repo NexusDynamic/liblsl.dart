@@ -18,7 +18,7 @@ dependencies:
   nexus_branding: ^0.1.0
   signal_viewer: ^0.3.0
   timing_core: ^0.2.2
-  material_ui: ^1.11.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   launcher_icons: ^0.16.0

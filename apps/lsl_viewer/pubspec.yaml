@@ -27,7 +27,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   shared_preferences: ^2.5.5
-  material_ui: ^1.11.0
+  material_ui: ^1.14.0
 
 flutter:
   uses-material-design: true
